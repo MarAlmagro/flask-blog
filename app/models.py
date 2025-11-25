@@ -1,0 +1,122 @@
+"""Database models module.
+
+Defines all database models: User, Post, Tag, and their relationships.
+"""
+
+from datetime import datetime
+
+from app.extensions import db
+
+
+# Association table for Post-Tag many-to-many relationship
+post_tags = db.Table(
+    'post_tags',
+    db.Column('post_id', db.Integer, db.ForeignKey('post.id'), primary_key=True),
+    db.Column('tag_id', db.Integer, db.ForeignKey('tag.id'), primary_key=True)
+)
+
+
+class User(db.Model):
+    """User model representing authenticated users.
+
+    Attributes:
+        id: Primary key
+        google_sub: Google OAuth subject identifier (unique)
+        email: User email address
+        name: User display name
+        avatar_url: URL to user's avatar image
+        created_at: Timestamp when user was created
+        updated_at: Timestamp when user was last updated
+        posts: Relationship to Post objects
+    """
+
+    __tablename__ = 'user'
+
+    id = db.Column(db.Integer, primary_key=True)
+    google_sub = db.Column(db.String(255), unique=True, nullable=False, index=True)
+    email = db.Column(db.String(255), nullable=False)
+    name = db.Column(db.String(255), nullable=False)
+    avatar_url = db.Column(db.String(512))
+    created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
+    updated_at = db.Column(db.DateTime, default=datetime.utcnow,
+                          onupdate=datetime.utcnow, nullable=False)
+
+    posts = db.relationship('Post', backref='author', lazy=True)
+
+    def get_id(self):
+        """Return user ID for Flask-Login.
+
+        Returns:
+            str: User ID as string
+        """
+        return str(self.id)
+
+    def is_authenticated(self):
+        """Check if user is authenticated.
+
+        Returns:
+            bool: Always True for authenticated users
+        """
+        return True
+
+    def is_active(self):
+        """Check if user account is active.
+
+        Returns:
+            bool: Always True for active users
+        """
+        return True
+
+    def is_anonymous(self):
+        """Check if user is anonymous.
+
+        Returns:
+            bool: Always False for authenticated users
+        """
+        return False
+
+
+class Post(db.Model):
+    """Post model representing blog posts.
+
+    Attributes:
+        id: Primary key
+        user_id: Foreign key to User
+        title: Post title
+        body_markdown: Post content in Markdown format
+        body_html: Post content converted to HTML
+        is_draft: Whether post is a draft or published
+        created_at: Timestamp when post was created
+        updated_at: Timestamp when post was last updated
+        tags: Relationship to Tag objects through association table
+    """
+
+    __tablename__ = 'post'
+
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
+    title = db.Column(db.String(255), nullable=False)
+    body_markdown = db.Column(db.Text, nullable=False)
+    body_html = db.Column(db.Text, nullable=False)
+    is_draft = db.Column(db.Boolean, default=True, nullable=False)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
+    updated_at = db.Column(db.DateTime, default=datetime.utcnow,
+                          onupdate=datetime.utcnow, nullable=False)
+
+    tags = db.relationship('Tag', secondary=post_tags, lazy='subquery',
+                          backref=db.backref('posts', lazy=True))
+
+
+class Tag(db.Model):
+    """Tag model for categorizing posts.
+
+    Attributes:
+        id: Primary key
+        name: Tag name (unique)
+    """
+
+    __tablename__ = 'tag'
+
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(100), unique=True, nullable=False, index=True)
+
