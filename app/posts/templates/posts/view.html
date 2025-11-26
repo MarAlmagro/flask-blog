@@ -9,13 +9,16 @@
         <p style="color: #7f8c8d;">
             By {{ post.author.name }} on {{ post.created_at.strftime('%B %d, %Y') }}
             {% if post.is_draft %}
-            <span style="background: #f39c12; color: white; padding: 0.25rem 0.5rem; border-radius: 3px; font-size: 0.875rem; margin-left: 0.5rem;">Draft</span>
+            <span
+                style="background: #f39c12; color: white; padding: 0.25rem 0.5rem; border-radius: 3px; font-size: 0.875rem; margin-left: 0.5rem;">Draft</span>
             {% endif %}
         </p>
         {% if post.tags %}
         <div style="margin-top: 0.5rem;">
             {% for tag in post.tags %}
-            <span style="background: #ecf0f1; padding: 0.25rem 0.5rem; border-radius: 3px; font-size: 0.875rem; margin-right: 0.5rem;">{{ tag.name }}</span>
+            <span
+                style="background: #ecf0f1; padding: 0.25rem 0.5rem; border-radius: 3px; font-size: 0.875rem; margin-right: 0.5rem;">{{
+                tag.name }}</span>
             {% endfor %}
         </div>
         {% endif %}
@@ -34,13 +37,15 @@
             <button onclick="convertLinkedIn()" class="btn">Convert to LinkedIn</button>
             <button onclick="convertTwitter()" class="btn">Convert to Twitter</button>
         </div>
-        <div id="ai-results" style="margin-top: 1rem; background: white; padding: 1rem; border-radius: 4px; display: none;"></div>
+        <div id="ai-results"
+            style="margin-top: 1rem; background: white; padding: 1rem; border-radius: 4px; display: none;"></div>
     </div>
 
     <div style="margin-top: 2rem;">
         <a href="{{ url_for('posts.edit_post', post_id=post.id) }}" class="btn">Edit Post</a>
-        <form method="POST" action="{{ url_for('posts.delete_post', post_id=post.id) }}" style="display: inline;" onsubmit="return confirm('Are you sure you want to delete this post?');">
-            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+        <form method="POST" action="{{ url_for('posts.delete_post', post_id=post.id) }}" style="display: inline;"
+            onsubmit="return confirm('Are you sure you want to delete this post?');">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
             <button type="submit" class="btn btn-danger">Delete Post</button>
         </form>
     </div>
@@ -48,53 +53,52 @@
 </article>
 
 <script>
-function generateSummary() {
-    callAIEndpoint('/ai/summary', 'summary');
-}
+    function generateSummary() {
+        callAIEndpoint('/ai/summary', 'summary');
+    }
 
-function suggestTags() {
-    callAIEndpoint('/ai/tags', 'tags');
-}
+    function suggestTags() {
+        callAIEndpoint('/ai/tags', 'tags');
+    }
 
-function convertLinkedIn() {
-    callAIEndpoint('/ai/linkedin', 'linkedin');
-}
+    function convertLinkedIn() {
+        callAIEndpoint('/ai/linkedin', 'linkedin');
+    }
 
-function convertTwitter() {
-    callAIEndpoint('/ai/twitter', 'twitter');
-}
+    function convertTwitter() {
+        callAIEndpoint('/ai/twitter', 'twitter');
+    }
 
-function callAIEndpoint(endpoint, resultKey) {
-    const resultsDiv = document.getElementById('ai-results');
-    resultsDiv.style.display = 'block';
-    resultsDiv.innerHTML = '<p>Generating...</p>';
+    function callAIEndpoint(endpoint, resultKey) {
+        const resultsDiv = document.getElementById('ai-results');
+        resultsDiv.style.display = 'block';
+        resultsDiv.innerHTML = '<p>Generating...</p>';
 
-    fetch(endpoint, {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ post_id: {{ post.id }} })
+        fetch(endpoint, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ post_id: {{ post.id }} })
     })
     .then(response => response.json())
-    .then(data => {
-        if (data.error) {
-            resultsDiv.innerHTML = '<p style="color: #e74c3c;">Error: ' + data.error + '</p>';
-        } else {
-            const result = data[resultKey] || data.summary || data.tags || data.linkedin || data.twitter;
-            resultsDiv.innerHTML = '<pre style="white-space: pre-wrap; word-wrap: break-word;">' + escapeHtml(result) + '</pre>';
-        }
-    })
-    .catch(error => {
-        resultsDiv.innerHTML = '<p style="color: #e74c3c;">Error: ' + error.message + '</p>';
-    });
+        .then(data => {
+            if (data.error) {
+                resultsDiv.innerHTML = '<p style="color: #e74c3c;">Error: ' + data.error + '</p>';
+            } else {
+                const result = data[resultKey] || data.summary || data.tags || data.linkedin || data.twitter;
+                resultsDiv.innerHTML = '<pre style="white-space: pre-wrap; word-wrap: break-word;">' + escapeHtml(result) + '</pre>';
+            }
+        })
+        .catch(error => {
+            resultsDiv.innerHTML = '<p style="color: #e74c3c;">Error: ' + error.message + '</p>';
+        });
 }
 
-function escapeHtml(text) {
-    const div = document.createElement('div');
-    div.textContent = text;
-    return div.innerHTML;
-}
+    function escapeHtml(text) {
+        const div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML;
+    }
 </script>
 {% endblock %}
-

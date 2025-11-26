@@ -13,4 +13,3 @@ db = SQLAlchemy()
 login_manager = LoginManager()
 oauth = OAuth()
 csrf = CSRFProtect()
-

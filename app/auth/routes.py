@@ -5,13 +5,14 @@ Handles OAuth login flow with Google and user session management.
 
 from flask import redirect, session, url_for
 from flask_login import login_required, login_user, logout_user
+from authlib.integrations.base_client.errors import OAuthError
 
 from app.auth import auth_bp
 from app.extensions import db, oauth
 from app.models import User
 
 
-@auth_bp.route('/login')
+@auth_bp.route("/login")
 def login():
     """Start OAuth login flow.
 
@@ -20,11 +21,11 @@ def login():
     Returns:
         Response: Redirect to Google OAuth
     """
-    redirect_uri = url_for('auth.callback_google', _external=True)
+    redirect_uri = url_for("auth.callback_google", _external=True)
     return oauth.google.authorize_redirect(redirect_uri)
 
 
-@auth_bp.route('/login/google')
+@auth_bp.route("/login/google")
 def login_google():
     """Alternative route to start Google OAuth.
 
@@ -36,7 +37,7 @@ def login_google():
     return login()
 
 
-@auth_bp.route('/callback/google')
+@auth_bp.route("/callback/google")
 def callback_google():
     """Handle Google OAuth callback.
 
@@ -48,20 +49,20 @@ def callback_google():
     """
     try:
         token = oauth.google.authorize_access_token()
-    except Exception:
-        return redirect(url_for('main.index'))
+    except OAuthError:
+        return redirect(url_for("main.index"))
 
-    user_info = token.get('userinfo')
+    user_info = token.get("userinfo")
     if not user_info:
-        return redirect(url_for('main.index'))
+        return redirect(url_for("main.index"))
 
-    google_sub = user_info.get('sub')
-    email = user_info.get('email')
-    name = user_info.get('name')
-    avatar_url = user_info.get('picture')
+    google_sub = user_info.get("sub")
+    email = user_info.get("email")
+    name = user_info.get("name")
+    avatar_url = user_info.get("picture")
 
     if not google_sub or not email or not name:
-        return redirect(url_for('main.index'))
+        return redirect(url_for("main.index"))
 
     # Upsert user
     user = User.query.filter_by(google_sub=google_sub).first()
@@ -74,10 +75,7 @@ def callback_google():
     else:
         # Create new user
         user = User(
-            google_sub=google_sub,
-            email=email,
-            name=name,
-            avatar_url=avatar_url
+            google_sub=google_sub, email=email, name=name, avatar_url=avatar_url
         )
         db.session.add(user)
 
@@ -86,10 +84,10 @@ def callback_google():
     # Create session
     login_user(user)
 
-    return redirect(url_for('posts.list_posts'))
+    return redirect(url_for("posts.list_posts"))
 
 
-@auth_bp.route('/logout')
+@auth_bp.route("/logout")
 @login_required
 def logout():
     """Log out current user and clear session.
@@ -99,5 +97,4 @@ def logout():
     """
     logout_user()
     session.clear()
-    return redirect(url_for('main.index'))
-
+    return redirect(url_for("main.index"))

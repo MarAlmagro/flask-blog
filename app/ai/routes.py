@@ -5,15 +5,23 @@ Implements session-based rate limiting.
 """
 
 import os
+
 from flask import jsonify, request, session
 from flask_login import current_user, login_required
+import google.generativeai as genai
+from google.api_core import exceptions as google_api_exceptions
+from openai import APIConnectionError, APIError, OpenAI, RateLimitError
 
 from app.ai import ai_bp
 from app.models import Post
 
 # Rate limiting configuration
 MAX_REQUESTS_PER_SESSION = 10
-RATE_LIMIT_KEY = 'ai_request_count'
+RATE_LIMIT_KEY = "ai_request_count"
+RATE_LIMIT_MESSAGE = "Rate limit exceeded"
+POST_ID_REQUIRED_MESSAGE = "post_id required"
+POST_NOT_FOUND_MESSAGE = "Post not found"
+ACCESS_DENIED_MESSAGE = "Access denied"
 
 
 def check_rate_limit():
@@ -59,14 +67,14 @@ def build_tags_prompt(post):
     Returns:
         str: Prompt text
     """
-    return f"""Suggest 3-5 relevant tags for this blog post. Return only comma-separated tag names, no explanations:
-
-Title: {post.title}
-
-Content:
-{post.body_markdown}
-
-Tags:"""
+    return (
+        "Suggest 3-5 relevant tags for this blog post. "
+        "Return only comma-separated tag names, no explanations:\n\n"
+        f"Title: {post.title}\n\n"
+        "Content:\n"
+        f"{post.body_markdown}\n\n"
+        "Tags:"
+    )
 
 
 def build_linkedin_prompt(post):
@@ -78,14 +86,14 @@ def build_linkedin_prompt(post):
     Returns:
         str: Prompt text
     """
-    return f"""Convert this blog post into a professional LinkedIn post format. Make it engaging and suitable for LinkedIn's audience:
-
-Title: {post.title}
-
-Content:
-{post.body_markdown}
-
-LinkedIn Post:"""
+    return (
+        "Convert this blog post into a professional LinkedIn post format. "
+        "Make it engaging and suitable for LinkedIn's audience:\n\n"
+        f"Title: {post.title}\n\n"
+        "Content:\n"
+        f"{post.body_markdown}\n\n"
+        "LinkedIn Post:"
+    )
 
 
 def build_twitter_prompt(post):
@@ -97,14 +105,14 @@ def build_twitter_prompt(post):
     Returns:
         str: Prompt text
     """
-    return f"""Convert this blog post into a Twitter thread. Break it into multiple tweets, each under 280 characters. Number each tweet:
-
-Title: {post.title}
-
-Content:
-{post.body_markdown}
-
-Twitter Thread:"""
+    return (
+        "Convert this blog post into a Twitter thread. Break it into multiple "
+        "tweets, each under 280 characters. Number each tweet:\n\n"
+        f"Title: {post.title}\n\n"
+        "Content:\n"
+        f"{post.body_markdown}\n\n"
+        "Twitter Thread:"
+    )
 
 
 def call_openai(prompt):
@@ -116,25 +124,30 @@ def call_openai(prompt):
     Returns:
         str: Generated text or None if error
     """
-    try:
-        from openai import OpenAI
-
-        api_key = os.environ.get('OPENAI_API_KEY')
-        if not api_key:
-            return None
-
-        client = OpenAI(api_key=api_key)
-        response = client.chat.completions.create(
-            model='gpt-3.5-turbo',
-            messages=[
-                {'role': 'user', 'content': prompt}
-            ],
-            max_tokens=500,
-            temperature=0.7
-        )
-        return response.choices[0].message.content.strip()
-    except Exception:
+    api_key = os.environ.get("OPENAI_API_KEY")
+    if not api_key:
         return None
+
+    client = OpenAI(api_key=api_key)
+    try:
+        response = client.chat.completions.create(
+            model="gpt-3.5-turbo",
+            messages=[{"role": "user", "content": prompt}],
+            max_tokens=500,
+            temperature=0.7,
+        )
+    except (APIError, APIConnectionError, RateLimitError, TimeoutError):
+        return None
+
+    if not response.choices:
+        return None
+
+    first_choice = response.choices[0]
+    message = getattr(first_choice, "message", None)
+    content = getattr(message, "content", None)
+    if not content:
+        return None
+    return content.strip()
 
 
 def call_gemini(prompt):
@@ -146,19 +159,21 @@ def call_gemini(prompt):
     Returns:
         str: Generated text or None if error
     """
-    try:
-        import google.generativeai as genai
-
-        api_key = os.environ.get('GEMINI_API_KEY')
-        if not api_key:
-            return None
-
-        genai.configure(api_key=api_key)
-        model = genai.GenerativeModel('gemini-pro')
-        response = model.generate_content(prompt)
-        return response.text.strip()
-    except Exception:
+    api_key = os.environ.get("GEMINI_API_KEY")
+    if not api_key:
         return None
+
+    genai.configure(api_key=api_key)
+    try:
+        model = genai.GenerativeModel("gemini-pro")
+        response = model.generate_content(prompt)
+    except (google_api_exceptions.GoogleAPIError, ValueError):
+        return None
+
+    text = getattr(response, "text", None)
+    if not text:
+        return None
+    return text.strip()
 
 
 def call_ai_provider(prompt):
@@ -179,10 +194,10 @@ def call_ai_provider(prompt):
     if result:
         return result
 
-    return 'AI service unavailable. Please check API keys.'
+    return "AI service unavailable. Please check API keys."
 
 
-@ai_bp.route('/summary', methods=['POST'])
+@ai_bp.route("/summary", methods=["POST"])
 @login_required
 def summary():
     """Generate summary for a post.
@@ -193,29 +208,29 @@ def summary():
         JSON: Summary text or error message
     """
     if not check_rate_limit():
-        return jsonify({'error': 'Rate limit exceeded'}), 429
+        return jsonify({"error": RATE_LIMIT_MESSAGE}), 429
 
-    post_id = request.json.get('post_id')
+    post_id = request.json.get("post_id")
     if not post_id:
-        return jsonify({'error': 'post_id required'}), 400
+        return jsonify({"error": POST_ID_REQUIRED_MESSAGE}), 400
 
     post = Post.query.get(post_id)
     if not post:
-        return jsonify({'error': 'Post not found'}), 404
+        return jsonify({"error": POST_NOT_FOUND_MESSAGE}), 404
 
     # Check access
     if post.user_id != current_user.id:
-        return jsonify({'error': 'Access denied'}), 403
+        return jsonify({"error": ACCESS_DENIED_MESSAGE}), 403
 
     prompt = build_summary_prompt(post)
     result = call_ai_provider(prompt)
 
     increment_rate_limit()
 
-    return jsonify({'summary': result})
+    return jsonify({"summary": result})
 
 
-@ai_bp.route('/tags', methods=['POST'])
+@ai_bp.route("/tags", methods=["POST"])
 @login_required
 def tags():
     """Generate tag suggestions for a post.
@@ -226,29 +241,29 @@ def tags():
         JSON: Comma-separated tags or error message
     """
     if not check_rate_limit():
-        return jsonify({'error': 'Rate limit exceeded'}), 429
+        return jsonify({"error": RATE_LIMIT_MESSAGE}), 429
 
-    post_id = request.json.get('post_id')
+    post_id = request.json.get("post_id")
     if not post_id:
-        return jsonify({'error': 'post_id required'}), 400
+        return jsonify({"error": POST_ID_REQUIRED_MESSAGE}), 400
 
     post = Post.query.get(post_id)
     if not post:
-        return jsonify({'error': 'Post not found'}), 404
+        return jsonify({"error": POST_NOT_FOUND_MESSAGE}), 404
 
     # Check access
     if post.user_id != current_user.id:
-        return jsonify({'error': 'Access denied'}), 403
+        return jsonify({"error": ACCESS_DENIED_MESSAGE}), 403
 
     prompt = build_tags_prompt(post)
     result = call_ai_provider(prompt)
 
     increment_rate_limit()
 
-    return jsonify({'tags': result})
+    return jsonify({"tags": result})
 
 
-@ai_bp.route('/linkedin', methods=['POST'])
+@ai_bp.route("/linkedin", methods=["POST"])
 @login_required
 def linkedin():
     """Convert post to LinkedIn format.
@@ -259,29 +274,29 @@ def linkedin():
         JSON: LinkedIn-formatted text or error message
     """
     if not check_rate_limit():
-        return jsonify({'error': 'Rate limit exceeded'}), 429
+        return jsonify({"error": RATE_LIMIT_MESSAGE}), 429
 
-    post_id = request.json.get('post_id')
+    post_id = request.json.get("post_id")
     if not post_id:
-        return jsonify({'error': 'post_id required'}), 400
+        return jsonify({"error": POST_ID_REQUIRED_MESSAGE}), 400
 
     post = Post.query.get(post_id)
     if not post:
-        return jsonify({'error': 'Post not found'}), 404
+        return jsonify({"error": POST_NOT_FOUND_MESSAGE}), 404
 
     # Check access
     if post.user_id != current_user.id:
-        return jsonify({'error': 'Access denied'}), 403
+        return jsonify({"error": ACCESS_DENIED_MESSAGE}), 403
 
     prompt = build_linkedin_prompt(post)
     result = call_ai_provider(prompt)
 
     increment_rate_limit()
 
-    return jsonify({'linkedin': result})
+    return jsonify({"linkedin": result})
 
 
-@ai_bp.route('/twitter', methods=['POST'])
+@ai_bp.route("/twitter", methods=["POST"])
 @login_required
 def twitter():
     """Convert post to Twitter thread format.
@@ -292,24 +307,23 @@ def twitter():
         JSON: Twitter thread text or error message
     """
     if not check_rate_limit():
-        return jsonify({'error': 'Rate limit exceeded'}), 429
+        return jsonify({"error": RATE_LIMIT_MESSAGE}), 429
 
-    post_id = request.json.get('post_id')
+    post_id = request.json.get("post_id")
     if not post_id:
-        return jsonify({'error': 'post_id required'}), 400
+        return jsonify({"error": POST_ID_REQUIRED_MESSAGE}), 400
 
     post = Post.query.get(post_id)
     if not post:
-        return jsonify({'error': 'Post not found'}), 404
+        return jsonify({"error": POST_NOT_FOUND_MESSAGE}), 404
 
     # Check access
     if post.user_id != current_user.id:
-        return jsonify({'error': 'Access denied'}), 403
+        return jsonify({"error": ACCESS_DENIED_MESSAGE}), 403
 
     prompt = build_twitter_prompt(post)
     result = call_ai_provider(prompt)
 
     increment_rate_limit()
 
-    return jsonify({'twitter': result})
-
+    return jsonify({"twitter": result})

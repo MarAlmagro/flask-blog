@@ -16,18 +16,19 @@ class Config:
     Contains common configuration settings used across all environments.
     """
 
-    SECRET_KEY = os.environ.get('SECRET_KEY') or 'dev-secret-key-change-in-production'
-    SQLALCHEMY_DATABASE_URI = os.environ.get('DATABASE_URL') or \
-        f'sqlite:///{basedir / "flaskblog.db"}'
+    SECRET_KEY = os.environ.get("SECRET_KEY") or "dev-secret-key-change-in-production"
+    SQLALCHEMY_DATABASE_URI = (
+        os.environ.get("DATABASE_URL") or f'sqlite:///{basedir / "flaskblog.db"}'
+    )
     SQLALCHEMY_TRACK_MODIFICATIONS = False
 
     # OAuth configuration
-    GOOGLE_CLIENT_ID = os.environ.get('GOOGLE_CLIENT_ID')
-    GOOGLE_CLIENT_SECRET = os.environ.get('GOOGLE_CLIENT_SECRET')
+    GOOGLE_CLIENT_ID = os.environ.get("GOOGLE_CLIENT_ID")
+    GOOGLE_CLIENT_SECRET = os.environ.get("GOOGLE_CLIENT_SECRET")
 
     # LLM API configuration
-    OPENAI_API_KEY = os.environ.get('OPENAI_API_KEY')
-    GEMINI_API_KEY = os.environ.get('GEMINI_API_KEY')
+    OPENAI_API_KEY = os.environ.get("OPENAI_API_KEY")
+    GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY")
 
 
 class DevelopmentConfig(Config):
@@ -42,4 +43,3 @@ class ProductionConfig(Config):
 
     DEBUG = False
     TESTING = False
-
