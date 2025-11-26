@@ -3,6 +3,7 @@
 Handles CRUD operations for blog posts and tag management.
 """
 
+import re
 import markdown
 from flask import abort, flash, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
@@ -10,6 +11,45 @@ from flask_login import current_user, login_required
 from app.extensions import db
 from app.models import Post, Tag
 from app.posts import posts_bp
+
+
+def slugify(text):
+    """Convert text to URL-friendly slug.
+
+    Args:
+        text: Text to convert
+
+    Returns:
+        str: Slug version of text
+    """
+    text = text.lower().strip()
+    text = re.sub(r"[^\w\s-]", "", text)
+    text = re.sub(r"[-\s]+", "-", text)
+    return text
+
+
+def generate_unique_slug(base_slug, model_class, exclude_id=None):
+    """Generate a unique slug by appending numbers if needed.
+
+    Args:
+        base_slug: Base slug to start with
+        model_class: Model class (Post or Tag)
+        exclude_id: ID to exclude from uniqueness check (for updates)
+
+    Returns:
+        str: Unique slug
+    """
+    slug = base_slug
+    counter = 1
+
+    while True:
+        query = model_class.query.filter_by(slug=slug)
+        if exclude_id:
+            query = query.filter(model_class.id != exclude_id)
+        if not query.first():
+            return slug
+        slug = f"{base_slug}-{counter}"
+        counter += 1
 
 
 def markdown_to_html(markdown_text):
@@ -43,7 +83,9 @@ def parse_tags(tag_string):
     for name in tag_names:
         tag = Tag.query.filter_by(name=name).first()
         if not tag:
-            tag = Tag(name=name)
+            base_slug = slugify(name)
+            unique_slug = generate_unique_slug(base_slug, Tag)
+            tag = Tag(name=name, slug=unique_slug)
             db.session.add(tag)
         tags.append(tag)
     return tags
@@ -91,9 +133,13 @@ def new_post():
         body_html = markdown_to_html(body_markdown)
         tags = parse_tags(tag_string)
 
+        base_slug = slugify(title)
+        unique_slug = generate_unique_slug(base_slug, Post)
+
         post = Post(
             user_id=current_user.id,
             title=title,
+            slug=unique_slug,
             body_markdown=body_markdown,
             body_html=body_html,
             is_draft=is_draft,
@@ -110,7 +156,7 @@ def new_post():
 
 @posts_bp.route("/<int:post_id>")
 def view_post(post_id):
-    """View a single post.
+    """View a single post by ID.
 
     Public posts are visible to everyone, drafts only to the author.
 
@@ -121,6 +167,29 @@ def view_post(post_id):
         Response: Rendered template with post detail
     """
     post = Post.query.get_or_404(post_id)
+
+    # Check access: drafts only visible to author
+    if post.is_draft and (
+        not current_user.is_authenticated or current_user.id != post.user_id
+    ):
+        abort(403)
+
+    return render_template("posts/view.html", post=post)
+
+
+@posts_bp.route("/<slug>")
+def view_post_by_slug(slug):
+    """View a single post by slug.
+
+    Public posts are visible to everyone, drafts only to the author.
+
+    Args:
+        slug: Post slug
+
+    Returns:
+        Response: Rendered template with post detail
+    """
+    post = Post.query.filter_by(slug=slug).first_or_404()
 
     # Check access: drafts only visible to author
     if post.is_draft and (
@@ -160,6 +229,12 @@ def edit_post(post_id):
         if not title or not body_markdown:
             flash("Title and body are required.", "error")
             return render_template("posts/edit.html", post=post)
+
+        # Update slug if title changed
+        if post.title != title:
+            base_slug = slugify(title)
+            unique_slug = generate_unique_slug(base_slug, Post, exclude_id=post.id)
+            post.slug = unique_slug
 
         post.title = title
         post.body_markdown = body_markdown

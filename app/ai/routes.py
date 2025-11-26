@@ -13,7 +13,8 @@ from google.api_core import exceptions as google_api_exceptions
 from openai import APIConnectionError, APIError, OpenAI, RateLimitError
 
 from app.ai import ai_bp
-from app.models import Post
+from app.extensions import db
+from app.models import Post, SocialPost
 
 # Rate limiting configuration
 MAX_REQUESTS_PER_SESSION = 10
@@ -269,6 +270,7 @@ def linkedin():
     """Convert post to LinkedIn format.
 
     Request body must contain 'post_id'.
+    Optionally saves the result as a SocialPost.
 
     Returns:
         JSON: LinkedIn-formatted text or error message
@@ -293,6 +295,17 @@ def linkedin():
 
     increment_rate_limit()
 
+    # Save as SocialPost
+    social_post = SocialPost.query.filter_by(
+        post_id=post_id, platform="linkedin"
+    ).first()
+    if social_post:
+        social_post.content = result
+    else:
+        social_post = SocialPost(post_id=post_id, platform="linkedin", content=result)
+        db.session.add(social_post)
+    db.session.commit()
+
     return jsonify({"linkedin": result})
 
 
@@ -302,6 +315,7 @@ def twitter():
     """Convert post to Twitter thread format.
 
     Request body must contain 'post_id'.
+    Optionally saves the result as a SocialPost.
 
     Returns:
         JSON: Twitter thread text or error message
@@ -325,5 +339,16 @@ def twitter():
     result = call_ai_provider(prompt)
 
     increment_rate_limit()
+
+    # Save as SocialPost
+    social_post = SocialPost.query.filter_by(
+        post_id=post_id, platform="twitter"
+    ).first()
+    if social_post:
+        social_post.content = result
+    else:
+        social_post = SocialPost(post_id=post_id, platform="twitter", content=result)
+        db.session.add(social_post)
+    db.session.commit()
 
     return jsonify({"twitter": result})

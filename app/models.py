@@ -83,6 +83,7 @@ class Post(db.Model):
         id: Primary key
         user_id: Foreign key to User
         title: Post title
+        slug: URL-friendly version of title
         body_markdown: Post content in Markdown format
         body_html: Post content converted to HTML
         is_draft: Whether post is a draft or published
@@ -96,6 +97,7 @@ class Post(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
     title = db.Column(db.String(255), nullable=False)
+    slug = db.Column(db.String(255), unique=True, nullable=False, index=True)
     body_markdown = db.Column(db.Text, nullable=False)
     body_html = db.Column(db.Text, nullable=False)
     is_draft = db.Column(db.Boolean, default=True, nullable=False)
@@ -113,10 +115,38 @@ class Tag(db.Model):
     Attributes:
         id: Primary key
         name: Tag name (unique)
+        slug: URL-friendly version of name
     """
 
     __tablename__ = 'tag'
 
     id = db.Column(db.Integer, primary_key=True)
     name = db.Column(db.String(100), unique=True, nullable=False, index=True)
+    slug = db.Column(db.String(100), unique=True, nullable=False, index=True)
+
+
+class SocialPost(db.Model):
+    """SocialPost model for storing AI-generated social media content.
+
+    Attributes:
+        id: Primary key
+        post_id: Foreign key to Post
+        platform: Social media platform (linkedin or twitter)
+        content: Generated content for the platform
+        created_at: Timestamp when social post was created
+        updated_at: Timestamp when social post was last updated
+        post: Relationship to Post object
+    """
+
+    __tablename__ = 'social_post'
+
+    id = db.Column(db.Integer, primary_key=True)
+    post_id = db.Column(db.Integer, db.ForeignKey('post.id'), nullable=False)
+    platform = db.Column(db.String(50), nullable=False)
+    content = db.Column(db.Text, nullable=False)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
+    updated_at = db.Column(db.DateTime, default=datetime.utcnow,
+                          onupdate=datetime.utcnow, nullable=False)
+
+    post = db.relationship('Post', backref=db.backref('social_posts', lazy=True))
 
