@@ -3,7 +3,7 @@
 Handles OAuth login flow with Google and user session management.
 """
 
-from flask import redirect, session, url_for
+from flask import current_app, redirect, request, session, url_for
 from flask_login import login_required, login_user, logout_user
 from authlib.integrations.base_client.errors import OAuthError
 
@@ -44,9 +44,21 @@ def callback_google():
     Exchanges authorization code for tokens, fetches user profile,
     creates or updates user record, and creates session.
 
+    In development mode, accepts a 'test_user' query parameter with an email
+    to bypass OAuth and log in directly if the user exists.
+
     Returns:
-        Response: Redirect to posts list page
+        Response: Redirect to posts list page or main index
     """
+    # Development mode test user bypass
+    if current_app.config.get("DEBUG"):
+        test_email = request.args.get("test_user")
+        if test_email:
+            user = User.query.filter_by(email=test_email).first()
+            if user:
+                login_user(user)
+                return redirect(url_for("main.index"))
+
     try:
         token = oauth.google.authorize_access_token()
     except OAuthError:
