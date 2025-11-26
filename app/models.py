@@ -1,3 +1,5 @@
+# pylint: disable=too-few-public-methods
+
 """Database models module.
 
 Defines all database models: User, Post, Tag, and their relationships.
@@ -10,9 +12,9 @@ from app.extensions import db
 
 # Association table for Post-Tag many-to-many relationship
 post_tags = db.Table(
-    'post_tags',
-    db.Column('post_id', db.Integer, db.ForeignKey('post.id'), primary_key=True),
-    db.Column('tag_id', db.Integer, db.ForeignKey('tag.id'), primary_key=True)
+    "post_tags",
+    db.Column("post_id", db.Integer, db.ForeignKey("post.id"), primary_key=True),
+    db.Column("tag_id", db.Integer, db.ForeignKey("tag.id"), primary_key=True),
 )
 
 
@@ -30,7 +32,7 @@ class User(db.Model):
         posts: Relationship to Post objects
     """
 
-    __tablename__ = 'user'
+    __tablename__ = "user"
 
     id = db.Column(db.Integer, primary_key=True)
     google_sub = db.Column(db.String(255), unique=True, nullable=False, index=True)
@@ -38,10 +40,11 @@ class User(db.Model):
     name = db.Column(db.String(255), nullable=False)
     avatar_url = db.Column(db.String(512))
     created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
-    updated_at = db.Column(db.DateTime, default=datetime.utcnow,
-                          onupdate=datetime.utcnow, nullable=False)
+    updated_at = db.Column(
+        db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False
+    )
 
-    posts = db.relationship('Post', backref='author', lazy=True)
+    posts = db.relationship("Post", backref="author", lazy=True)
 
     def get_id(self):
         """Return user ID for Flask-Login.
@@ -92,21 +95,26 @@ class Post(db.Model):
         tags: Relationship to Tag objects through association table
     """
 
-    __tablename__ = 'post'
+    __tablename__ = "post"
 
     id = db.Column(db.Integer, primary_key=True)
-    user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
+    user_id = db.Column(db.Integer, db.ForeignKey("user.id"), nullable=False)
     title = db.Column(db.String(255), nullable=False)
     slug = db.Column(db.String(255), unique=True, nullable=False, index=True)
     body_markdown = db.Column(db.Text, nullable=False)
     body_html = db.Column(db.Text, nullable=False)
     is_draft = db.Column(db.Boolean, default=True, nullable=False)
     created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
-    updated_at = db.Column(db.DateTime, default=datetime.utcnow,
-                          onupdate=datetime.utcnow, nullable=False)
+    updated_at = db.Column(
+        db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False
+    )
 
-    tags = db.relationship('Tag', secondary=post_tags, lazy='subquery',
-                          backref=db.backref('posts', lazy=True))
+    tags = db.relationship(
+        "Tag",
+        secondary=post_tags,
+        lazy="subquery",
+        backref=db.backref("posts", lazy=True),
+    )
 
 
 class Tag(db.Model):
@@ -118,7 +126,7 @@ class Tag(db.Model):
         slug: URL-friendly version of name
     """
 
-    __tablename__ = 'tag'
+    __tablename__ = "tag"
 
     id = db.Column(db.Integer, primary_key=True)
     name = db.Column(db.String(100), unique=True, nullable=False, index=True)
@@ -138,15 +146,15 @@ class SocialPost(db.Model):
         post: Relationship to Post object
     """
 
-    __tablename__ = 'social_post'
+    __tablename__ = "social_post"
 
     id = db.Column(db.Integer, primary_key=True)
-    post_id = db.Column(db.Integer, db.ForeignKey('post.id'), nullable=False)
+    post_id = db.Column(db.Integer, db.ForeignKey("post.id"), nullable=False)
     platform = db.Column(db.String(50), nullable=False)
     content = db.Column(db.Text, nullable=False)
     created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
-    updated_at = db.Column(db.DateTime, default=datetime.utcnow,
-                          onupdate=datetime.utcnow, nullable=False)
+    updated_at = db.Column(
+        db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False
+    )
 
-    post = db.relationship('Post', backref=db.backref('social_posts', lazy=True))
-
+    post = db.relationship("Post", backref=db.backref("social_posts", lazy=True))

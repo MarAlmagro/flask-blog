@@ -1,3 +1,5 @@
+# pylint: disable=too-few-public-methods
+
 """Application configuration module.
 
 Defines configuration classes for different environments.

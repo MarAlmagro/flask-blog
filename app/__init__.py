@@ -3,12 +3,8 @@
 Creates and configures the Flask application instance.
 """
 
-from dotenv import load_dotenv
-
-load_dotenv()
-
 from flask import Flask
-
+from dotenv import load_dotenv
 from app.config import Config
 from app.extensions import csrf, db, login_manager, oauth
 from app.models import User
@@ -18,6 +14,9 @@ from app.auth import auth_bp
 from app.posts import posts_bp
 from app.ai import ai_bp
 from app.main import main_bp
+
+
+load_dotenv()
 
 
 def create_app(config_class=Config):

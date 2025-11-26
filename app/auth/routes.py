@@ -11,6 +11,9 @@ from app.auth import auth_bp
 from app.extensions import db, oauth
 from app.models import User
 
+# Route constants
+MAIN_INDEX_ROUTE = "main.index"
+
 
 @auth_bp.route("/login")
 def login():
@@ -48,25 +51,29 @@ def callback_google():
     to bypass OAuth and log in directly if the user exists.
 
     Returns:
-        Response: Redirect to posts list page or main index
+        Response: Redirect to posts list page
     """
-    # Development mode test user bypass
-    if current_app.config.get("DEBUG"):
+    # --- Development bypass for direct login ---
+    # Works when FLASK_ENV or ENV is set to "development"
+    env = current_app.config.get("ENV") or current_app.config.get("FLASK_ENV")
+    if env == "development":
         test_email = request.args.get("test_user")
         if test_email:
             user = User.query.filter_by(email=test_email).first()
             if user:
                 login_user(user)
-                return redirect(url_for("main.index"))
+                return redirect(url_for("posts.list_posts"))
+            # If the email doesn't exist, no OAuth fallback; redirect home
+            return redirect(url_for(MAIN_INDEX_ROUTE))
 
     try:
         token = oauth.google.authorize_access_token()
     except OAuthError:
-        return redirect(url_for("main.index"))
+        return redirect(url_for(MAIN_INDEX_ROUTE))
 
     user_info = token.get("userinfo")
     if not user_info:
-        return redirect(url_for("main.index"))
+        return redirect(url_for(MAIN_INDEX_ROUTE))
 
     google_sub = user_info.get("sub")
     email = user_info.get("email")
@@ -74,7 +81,7 @@ def callback_google():
     avatar_url = user_info.get("picture")
 
     if not google_sub or not email or not name:
-        return redirect(url_for("main.index"))
+        return redirect(url_for(MAIN_INDEX_ROUTE))
 
     # Upsert user
     user = User.query.filter_by(google_sub=google_sub).first()
@@ -109,4 +116,4 @@ def logout():
     """
     logout_user()
     session.clear()
-    return redirect(url_for("main.index"))
+    return redirect(url_for(MAIN_INDEX_ROUTE))
