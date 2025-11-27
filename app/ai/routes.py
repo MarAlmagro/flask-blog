@@ -204,6 +204,7 @@ def summary():
     """Generate summary for a post.
 
     Request body must contain 'post_id'.
+    Uses cached summary if available.
 
     Returns:
         JSON: Summary text or error message
@@ -223,12 +224,21 @@ def summary():
     if post.user_id != current_user.id:
         return jsonify({"error": ACCESS_DENIED_MESSAGE}), 403
 
+    # Check cache first
+    if post.summary_cached:
+        return jsonify({"summary": post.summary_cached, "cached": True})
+
+    # Generate new summary
     prompt = build_summary_prompt(post)
     result = call_ai_provider(prompt)
 
+    # Cache the result
+    post.summary_cached = result
+    db.session.commit()
+
     increment_rate_limit()
 
-    return jsonify({"summary": result})
+    return jsonify({"summary": result, "cached": False})
 
 
 @ai_bp.route("/tags", methods=["POST"])
@@ -237,6 +247,7 @@ def tags():
     """Generate tag suggestions for a post.
 
     Request body must contain 'post_id'.
+    Uses cached tags if available.
 
     Returns:
         JSON: Comma-separated tags or error message
@@ -256,12 +267,21 @@ def tags():
     if post.user_id != current_user.id:
         return jsonify({"error": ACCESS_DENIED_MESSAGE}), 403
 
+    # Check cache first
+    if post.ai_tags_cached:
+        return jsonify({"tags": post.ai_tags_cached, "cached": True})
+
+    # Generate new tags
     prompt = build_tags_prompt(post)
     result = call_ai_provider(prompt)
 
+    # Cache the result
+    post.ai_tags_cached = result
+    db.session.commit()
+
     increment_rate_limit()
 
-    return jsonify({"tags": result})
+    return jsonify({"tags": result, "cached": False})
 
 
 @ai_bp.route("/linkedin", methods=["POST"])

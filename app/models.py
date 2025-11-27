@@ -90,6 +90,8 @@ class Post(db.Model):
         body_markdown: Post content in Markdown format
         body_html: Post content converted to HTML
         is_draft: Whether post is a draft or published
+        summary_cached: Cached AI-generated summary
+        ai_tags_cached: Cached AI-generated tags (comma-separated)
         created_at: Timestamp when post was created
         updated_at: Timestamp when post was last updated
         tags: Relationship to Tag objects through association table
@@ -104,6 +106,8 @@ class Post(db.Model):
     body_markdown = db.Column(db.Text, nullable=False)
     body_html = db.Column(db.Text, nullable=False)
     is_draft = db.Column(db.Boolean, default=True, nullable=False)
+    summary_cached = db.Column(db.Text, nullable=True)
+    ai_tags_cached = db.Column(db.String(500), nullable=True)
     created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
     updated_at = db.Column(
         db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False

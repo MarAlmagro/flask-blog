@@ -242,6 +242,10 @@ def edit_post(post_id):
         post.is_draft = is_draft
         post.tags = parse_tags(tag_string)
 
+        # Invalidate AI cache when post content changes
+        post.summary_cached = None
+        post.ai_tags_cached = None
+
         db.session.commit()
 
         flash("Post updated successfully.", "success")
