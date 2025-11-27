@@ -18,7 +18,9 @@ class TestOAuthLoginFlow:
         """Test login route redirects to Google."""
         with patch("app.auth.routes.oauth.google.authorize_redirect") as mock_redirect:
             # Return a proper Flask redirect response
-            mock_redirect.return_value = redirect("https://accounts.google.com/o/oauth2/auth")
+            mock_redirect.return_value = redirect(
+                "https://accounts.google.com/o/oauth2/auth"
+            )
             response = client.get("/auth/login")
 
             assert mock_redirect.called
@@ -28,7 +30,9 @@ class TestOAuthLoginFlow:
         """Test login/google route redirects to Google."""
         with patch("app.auth.routes.oauth.google.authorize_redirect") as mock_redirect:
             # Return a proper Flask redirect response
-            mock_redirect.return_value = redirect("https://accounts.google.com/o/oauth2/auth")
+            mock_redirect.return_value = redirect(
+                "https://accounts.google.com/o/oauth2/auth"
+            )
             response = client.get("/auth/login/google")
 
             assert mock_redirect.called
