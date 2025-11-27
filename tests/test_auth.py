@@ -3,9 +3,8 @@
 Tests OAuth login flow, callback handling, and logout functionality.
 """
 
-from unittest.mock import MagicMock, patch
+from unittest.mock import patch
 
-import pytest
 from authlib.integrations.base_client.errors import OAuthError
 from flask import redirect
 
@@ -39,7 +38,9 @@ class TestOAuthLoginFlow:
 class TestOAuthCallback:
     """Tests for OAuth callback handling."""
 
-    def test_callback_with_valid_token_creates_user(self, client, db):
+    def test_callback_with_valid_token_creates_user(
+        self, client, db
+    ):  # pylint: disable=unused-argument
         """Test OAuth callback with valid token creates new user."""
         mock_token = {
             "userinfo": {
@@ -137,7 +138,9 @@ class TestOAuthCallback:
 class TestDevelopmentBypass:
     """Tests for development bypass functionality."""
 
-    def test_development_bypass_with_existing_user(self, client, db, sample_user, app):
+    def test_development_bypass_with_existing_user(
+        self, client, sample_user, app
+    ):  # pylint: disable=unused-argument
         """Test development bypass with existing user."""
         app.config["DEBUG"] = True
 
@@ -158,7 +161,9 @@ class TestDevelopmentBypass:
         assert response.status_code == 302
         assert response.location.endswith("/")
 
-    def test_development_bypass_disabled_in_production(self, client, db, sample_user):
+    def test_development_bypass_disabled_in_production(
+        self, client, sample_user
+    ):  # pylint: disable=unused-argument
         """Test development bypass disabled when DEBUG is False."""
         mock_token = {
             "userinfo": {
@@ -211,4 +216,3 @@ class TestLogout:
         assert "login" in response.location or response.location.endswith(
             "?next=%2Fauth%2Flogout"
         )
-

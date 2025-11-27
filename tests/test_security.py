@@ -3,8 +3,6 @@
 Tests CSRF protection, authentication, authorization, and input validation.
 """
 
-import pytest
-
 from app.models import Post
 
 
@@ -22,13 +20,15 @@ class TestCSRFProtection:
             # CSRF is disabled in test config, but we verify form renders
             assert response.status_code == 200
 
-    def test_ai_endpoints_work_without_csrf(self, client, db, sample_post, sample_user):
+    def test_ai_endpoints_work_without_csrf(
+        self, client, sample_post, sample_user
+    ):  # pylint: disable=unused-argument
         """Test AI endpoints work without CSRF token (JSON endpoints)."""
         with client:
             with client.session_transaction() as sess:
                 sess["_user_id"] = str(sample_user.id)
 
-            from unittest.mock import patch
+            from unittest.mock import patch  # pylint: disable=import-outside-toplevel
 
             with patch("app.ai.routes.call_ai_provider", return_value="Summary"):
                 response = client.post(
@@ -269,14 +269,16 @@ class TestSessionManagement:
 class TestInputValidation:
     """Tests for input validation and sanitization."""
 
-    def test_xss_prevention_in_post_content(self, client, db, sample_user):
+    def test_xss_prevention_in_post_content(
+        self, client, sample_user
+    ):  # pylint: disable=unused-argument
         """Test XSS prevention in post content."""
         with client:
             with client.session_transaction() as sess:
                 sess["_user_id"] = str(sample_user.id)
 
             # Create post with script tag
-            response = client.post(
+            client.post(
                 "/posts/new",
                 data={
                     "title": "XSS Test",
@@ -361,4 +363,3 @@ class TestInputValidation:
 
             assert response.status_code == 200
             assert b"required" in response.data.lower()
-

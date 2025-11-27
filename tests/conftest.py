@@ -57,7 +57,7 @@ def client(app):  # pylint: disable=redefined-outer-name
 
 
 @pytest.fixture
-def auth_client(client, db, sample_user):  # pylint: disable=redefined-outer-name
+def auth_client(client, sample_user):  # pylint: disable=redefined-outer-name,unused-argument
     """Provide authenticated test client.
 
     Args:
@@ -184,4 +184,3 @@ def sample_tags(db):  # pylint: disable=redefined-outer-name
         db.session.add(tag)
     db.session.commit()
     return tags
-

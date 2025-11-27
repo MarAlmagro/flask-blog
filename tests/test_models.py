@@ -34,9 +34,7 @@ class TestUserModel:
 
     def test_user_creation_without_avatar(self, db):
         """Test user creation with optional avatar_url."""
-        user = User(
-            google_sub="google_456", email="user2@example.com", name="User Two"
-        )
+        user = User(google_sub="google_456", email="user2@example.com", name="User Two")
         db.session.add(user)
         db.session.commit()
 
@@ -401,4 +399,3 @@ class TestSocialPostModel:
         assert len(sample_post.social_posts) == 2
         assert linkedin_post in sample_post.social_posts
         assert twitter_post in sample_post.social_posts
-

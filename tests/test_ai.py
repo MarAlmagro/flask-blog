@@ -6,8 +6,6 @@ All AI provider calls are mocked to avoid hitting real APIs.
 
 from unittest.mock import MagicMock, patch
 
-import pytest
-
 from app.ai.routes import (
     build_linkedin_prompt,
     build_summary_prompt,
@@ -17,7 +15,6 @@ from app.ai.routes import (
     call_gemini,
     call_openai,
     check_rate_limit,
-    increment_rate_limit,
 )
 from app.models import SocialPost
 
@@ -34,7 +31,9 @@ class TestRateLimiting:
             with client.application.test_request_context():
                 assert check_rate_limit() is True
 
-    def test_rate_limit_increments_on_request(self, client, db, sample_post, sample_user):
+    def test_rate_limit_increments_on_request(
+        self, client, db, sample_post, sample_user
+    ):  # pylint: disable=unused-argument
         """Test rate limit increments on each request."""
         with client:
             with client.session_transaction() as sess:
@@ -62,7 +61,9 @@ class TestRateLimiting:
                 with client.session_transaction() as sess:
                     assert sess.get("ai_request_count", 0) == 2
 
-    def test_rate_limit_blocks_after_max_requests(self, client, db, sample_post, sample_user):
+    def test_rate_limit_blocks_after_max_requests(
+        self, client, sample_post, sample_user
+    ):  # pylint: disable=unused-argument
         """Test rate limit blocks after max requests."""
         with client:
             with client.session_transaction() as sess:
@@ -77,7 +78,9 @@ class TestRateLimiting:
             assert response.status_code == 429
             assert b"Rate limit exceeded" in response.data
 
-    def test_rate_limit_is_per_session(self, client, db, sample_post, sample_user):
+    def test_rate_limit_is_per_session(
+        self, client, sample_post, sample_user
+    ):  # pylint: disable=unused-argument
         """Test rate limit is per-session."""
         # First session
         with client:
@@ -138,7 +141,7 @@ class TestSummaryEndpoint:
     def test_summary_requires_post_ownership(self, client, db, sample_user, sample_user_2):
         """Test summary requires post ownership."""
         # Create post for user 1
-        from app.models import Post
+        from app.models import Post  # pylint: disable=import-outside-toplevel
 
         post = Post(
             user_id=sample_user.id,
@@ -260,7 +263,7 @@ class TestTagsEndpoint:
 
     def test_tags_requires_post_ownership(self, client, db, sample_user, sample_user_2):
         """Test tags requires post ownership."""
-        from app.models import Post
+        from app.models import Post  # pylint: disable=import-outside-toplevel
 
         post = Post(
             user_id=sample_user.id,
@@ -359,7 +362,7 @@ class TestLinkedInEndpoint:
         self, client, db, sample_user, sample_user_2
     ):
         """Test linkedin requires post ownership."""
-        from app.models import Post
+        from app.models import Post  # pylint: disable=import-outside-toplevel
 
         post = Post(
             user_id=sample_user.id,
@@ -379,7 +382,9 @@ class TestLinkedInEndpoint:
 
             assert response.status_code == 403
 
-    def test_linkedin_generates_content(self, client, db, sample_post, sample_user):
+    def test_linkedin_generates_content(
+        self, client, sample_post, sample_user
+    ):  # pylint: disable=unused-argument
         """Test linkedin generates content."""
         with client:
             with client.session_transaction() as sess:
@@ -395,7 +400,9 @@ class TestLinkedInEndpoint:
                 data = response.get_json()
                 assert data["linkedin"] == "LinkedIn formatted post"
 
-    def test_linkedin_saves_as_social_post(self, client, db, sample_post, sample_user):
+    def test_linkedin_saves_as_social_post(
+        self, client, sample_post, sample_user
+    ):  # pylint: disable=unused-argument
         """Test linkedin saves as SocialPost."""
         with client:
             with client.session_transaction() as sess:
@@ -404,7 +411,7 @@ class TestLinkedInEndpoint:
             with patch(
                 "app.ai.routes.call_ai_provider", return_value="LinkedIn content"
             ):
-                response = client.post("/ai/linkedin", json={"post_id": sample_post.id})
+                client.post("/ai/linkedin", json={"post_id": sample_post.id})
 
                 social_post = SocialPost.query.filter_by(
                     post_id=sample_post.id, platform="linkedin"
@@ -432,7 +439,7 @@ class TestLinkedInEndpoint:
             with patch(
                 "app.ai.routes.call_ai_provider", return_value="New content"
             ):
-                response = client.post("/ai/linkedin", json={"post_id": sample_post.id})
+                client.post("/ai/linkedin", json={"post_id": sample_post.id})
 
                 # Verify same record was updated
                 social_post = SocialPost.query.get(existing_id)
@@ -478,7 +485,7 @@ class TestTwitterEndpoint:
         self, client, db, sample_user, sample_user_2
     ):
         """Test twitter requires post ownership."""
-        from app.models import Post
+        from app.models import Post  # pylint: disable=import-outside-toplevel
 
         post = Post(
             user_id=sample_user.id,
@@ -498,7 +505,9 @@ class TestTwitterEndpoint:
 
             assert response.status_code == 403
 
-    def test_twitter_generates_thread(self, client, db, sample_post, sample_user):
+    def test_twitter_generates_thread(
+        self, client, sample_post, sample_user
+    ):  # pylint: disable=unused-argument
         """Test twitter generates thread."""
         with client:
             with client.session_transaction() as sess:
@@ -514,7 +523,9 @@ class TestTwitterEndpoint:
                 data = response.get_json()
                 assert "1/ First tweet" in data["twitter"]
 
-    def test_twitter_saves_as_social_post(self, client, db, sample_post, sample_user):
+    def test_twitter_saves_as_social_post(
+        self, client, sample_post, sample_user
+    ):  # pylint: disable=unused-argument
         """Test twitter saves as SocialPost."""
         with client:
             with client.session_transaction() as sess:
@@ -523,7 +534,7 @@ class TestTwitterEndpoint:
             with patch(
                 "app.ai.routes.call_ai_provider", return_value="Twitter content"
             ):
-                response = client.post("/ai/twitter", json={"post_id": sample_post.id})
+                client.post("/ai/twitter", json={"post_id": sample_post.id})
 
                 social_post = SocialPost.query.filter_by(
                     post_id=sample_post.id, platform="twitter"
@@ -550,7 +561,7 @@ class TestTwitterEndpoint:
             with patch(
                 "app.ai.routes.call_ai_provider", return_value="New thread"
             ):
-                response = client.post("/ai/twitter", json={"post_id": sample_post.id})
+                client.post("/ai/twitter", json={"post_id": sample_post.id})
 
                 social_post = SocialPost.query.get(existing_id)
                 assert social_post.content == "New thread"
@@ -590,7 +601,7 @@ class TestAIProviderHelpers:
 
     def test_call_openai_handles_api_errors(self):
         """Test call_openai handles API errors."""
-        from openai import APIError
+        from openai import APIError  # pylint: disable=import-outside-toplevel
 
         with patch.dict("os.environ", {"OPENAI_API_KEY": "test-key"}):
             with patch("app.ai.routes.OpenAI") as mock_openai_class:
@@ -629,7 +640,7 @@ class TestAIProviderHelpers:
 
     def test_call_gemini_handles_api_errors(self):
         """Test call_gemini handles API errors."""
-        from google.api_core import exceptions
+        from google.api_core import exceptions  # pylint: disable=import-outside-toplevel
 
         with patch.dict("os.environ", {"GEMINI_API_KEY": "test-key"}):
             with patch("app.ai.routes.genai.configure"):
@@ -704,4 +715,3 @@ class TestPromptBuilders:
         assert "280" in prompt
         assert sample_post.title in prompt
         assert sample_post.body_markdown in prompt
-
