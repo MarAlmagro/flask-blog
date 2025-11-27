@@ -54,9 +54,7 @@ def callback_google():
         Response: Redirect to posts list page
     """
     # --- Development bypass for direct login ---
-    # Works when FLASK_ENV or ENV is set to "development"
-    env = current_app.config.get("ENV") or current_app.config.get("FLASK_ENV")
-    if env == "development":
+    if current_app.debug:
         test_email = request.args.get("test_user")
         if test_email:
             user = User.query.filter_by(email=test_email).first()
