@@ -15,9 +15,8 @@ from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
 from selenium.webdriver.chrome.service import Service as ChromeService
 from webdriver_manager.chrome import ChromeDriverManager
-from app import create_app
-from app.extensions import db
-from app.models import User
+
+TEST_EMAIL = "testuser@example.com"
 
 
 @pytest.fixture(scope="session")
@@ -51,25 +50,3 @@ def selenium_driver():
     yield driver
     driver.quit()
 
-
-@pytest.fixture(scope="session", autouse=True)
-def ensure_test_user_exists():
-    """
-    Ensures that the Selenium E2E test user exists in the persistent database.
-
-    Uses DevelopmentConfig (because Selenium must run against a real DB, not TestConfig).
-    """
-    app = create_app()  # DevelopmentConfig by default
-    with app.app_context():
-        email = "testuser@example.com"
-
-        user = User.query.filter_by(email=email).first()
-        if not user:
-            user = User(
-                email=email, name="Test User", google_sub="test-sub", avatar_url=""
-            )
-            db.session.add(user)
-            db.session.commit()
-            print(f"[Selenium Setup] Created test user: {email}")
-        else:
-            print(f"[Selenium Setup] Test user already exists: {email}")
