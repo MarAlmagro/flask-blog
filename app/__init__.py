@@ -145,6 +145,32 @@ def create_app(config_class=Config):
         return response
 
     # Register error handlers
+    @app.errorhandler(400)
+    def bad_request_error(error):
+        """Handle 400 Bad Request errors.
+
+        Args:
+            error: The error object
+
+        Returns:
+            tuple: Rendered template and status code
+        """
+        app.logger.warning("Bad request: %s", request.url)
+        return render_template("errors/400.html"), 400
+
+    @app.errorhandler(403)
+    def forbidden_error(error):
+        """Handle 403 Forbidden errors.
+
+        Args:
+            error: The error object
+
+        Returns:
+            tuple: Rendered template and status code
+        """
+        app.logger.warning("Forbidden access attempt: %s", request.url)
+        return render_template("errors/403.html"), 403
+
     @app.errorhandler(404)
     def not_found_error(error):
         """Handle 404 Not Found errors.
@@ -155,6 +181,7 @@ def create_app(config_class=Config):
         Returns:
             tuple: Rendered template and status code
         """
+        app.logger.info("Page not found: %s", request.url)
         return render_template("errors/404.html"), 404
 
     @app.errorhandler(500)
@@ -168,6 +195,21 @@ def create_app(config_class=Config):
             tuple: Rendered template and status code
         """
         db.session.rollback()
+        app.logger.error("Internal server error: %s", str(error), exc_info=True)
+        return render_template("errors/500.html"), 500
+
+    @app.errorhandler(Exception)
+    def handle_exception(error):
+        """Handle all unhandled exceptions.
+
+        Args:
+            error: The exception object
+
+        Returns:
+            tuple: Rendered template and status code
+        """
+        db.session.rollback()
+        app.logger.error("Unhandled exception: %s", str(error), exc_info=True)
         return render_template("errors/500.html"), 500
 
     # Create database tables (commented out - use Flask-Migrate instead)

@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+
+{% block title %}Bad Request - FlaskBlog{% endblock %}
+
+{% block content %}
+<div style="text-align: center; padding: 3rem 0;">
+    <h1 style="font-size: 6rem; color: #e67e22; margin-bottom: 1rem;">400</h1>
+    <h2 style="font-size: 2rem; margin-bottom: 1.5rem;">Bad Request</h2>
+    <p style="font-size: 1.2rem; color: #7f8c8d; margin-bottom: 2rem;">
+        The server cannot process your request. Please check your input and try again.
+    </p>
+    <a href="{{ url_for('main.index') }}" class="btn">Go to Home</a>
+</div>
+{% endblock %}
