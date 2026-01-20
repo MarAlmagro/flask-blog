@@ -13,7 +13,11 @@ from google.api_core import exceptions as google_api_exceptions
 from openai import APIConnectionError, APIError, OpenAI, RateLimitError
 
 from app.ai import ai_bp
-from app.ai.exceptions import MissingAPIKeyError, RateLimitExceededError, AIProviderError
+from app.ai.exceptions import (
+    MissingAPIKeyError,
+    RateLimitExceededError,
+    AIProviderError,
+)
 from app.ai.rate_limit import AIRateLimiter
 from app.extensions import db
 from app.models import Post, SocialPost
@@ -246,12 +250,48 @@ def call_ai_provider(prompt):
 @login_required
 def summary():
     """Generate summary for a post.
-
-    Request body must contain 'post_id'.
-    Uses cached summary if available.
-
-    Returns:
-        JSON: Summary text or error message
+    ---
+    tags:
+      - AI
+    security:
+      - SessionAuth: []
+    parameters:
+      - in: body
+        name: body
+        required: true
+        schema:
+          type: object
+          required:
+            - post_id
+          properties:
+            post_id:
+              type: integer
+              description: ID of the post to summarize
+              example: 1
+    responses:
+      200:
+        description: Summary generated successfully
+        schema:
+          type: object
+          properties:
+            summary:
+              type: string
+              description: Generated summary text
+            cached:
+              type: boolean
+              description: Whether result was from cache
+      400:
+        description: Missing post_id
+      403:
+        description: Access denied
+      404:
+        description: Post not found
+      429:
+        description: Rate limit exceeded
+      500:
+        description: AI service error
+      503:
+        description: AI service not configured
     """
     try:
         check_rate_limit("summary")
@@ -279,7 +319,9 @@ def summary():
         prompt = build_summary_prompt(post)
         result = call_ai_provider(prompt)
     except MissingAPIKeyError:
-        return jsonify({"error": "AI service not configured. Please contact administrator."}), 503
+        return jsonify(
+            {"error": "AI service not configured. Please contact administrator."}
+        ), 503
     except RateLimitExceededError as exc:
         return jsonify({"error": str(exc)}), 429
     except AIProviderError as exc:
@@ -298,12 +340,48 @@ def summary():
 @login_required
 def tags():
     """Generate tag suggestions for a post.
-
-    Request body must contain 'post_id'.
-    Uses cached tags if available.
-
-    Returns:
-        JSON: Comma-separated tags or error message
+    ---
+    tags:
+      - AI
+    security:
+      - SessionAuth: []
+    parameters:
+      - in: body
+        name: body
+        required: true
+        schema:
+          type: object
+          required:
+            - post_id
+          properties:
+            post_id:
+              type: integer
+              description: ID of the post to generate tags for
+              example: 1
+    responses:
+      200:
+        description: Tags generated successfully
+        schema:
+          type: object
+          properties:
+            tags:
+              type: string
+              description: Comma-separated tag suggestions
+            cached:
+              type: boolean
+              description: Whether result was from cache
+      400:
+        description: Missing post_id
+      403:
+        description: Access denied
+      404:
+        description: Post not found
+      429:
+        description: Rate limit exceeded
+      500:
+        description: AI service error
+      503:
+        description: AI service not configured
     """
     try:
         check_rate_limit("tags")
@@ -331,7 +409,9 @@ def tags():
         prompt = build_tags_prompt(post)
         result = call_ai_provider(prompt)
     except MissingAPIKeyError:
-        return jsonify({"error": "AI service not configured. Please contact administrator."}), 503
+        return jsonify(
+            {"error": "AI service not configured. Please contact administrator."}
+        ), 503
     except RateLimitExceededError as exc:
         return jsonify({"error": str(exc)}), 429
     except AIProviderError as exc:
@@ -350,12 +430,45 @@ def tags():
 @login_required
 def linkedin():
     """Convert post to LinkedIn format.
-
-    Request body must contain 'post_id'.
-    Optionally saves the result as a SocialPost.
-
-    Returns:
-        JSON: LinkedIn-formatted text or error message
+    ---
+    tags:
+      - AI
+    security:
+      - SessionAuth: []
+    parameters:
+      - in: body
+        name: body
+        required: true
+        schema:
+          type: object
+          required:
+            - post_id
+          properties:
+            post_id:
+              type: integer
+              description: ID of the post to convert
+              example: 1
+    responses:
+      200:
+        description: LinkedIn post generated successfully
+        schema:
+          type: object
+          properties:
+            linkedin:
+              type: string
+              description: LinkedIn-formatted post content
+      400:
+        description: Missing post_id
+      403:
+        description: Access denied
+      404:
+        description: Post not found
+      429:
+        description: Rate limit exceeded
+      500:
+        description: AI service error
+      503:
+        description: AI service not configured
     """
     try:
         check_rate_limit("linkedin")
@@ -378,7 +491,9 @@ def linkedin():
         prompt = build_linkedin_prompt(post)
         result = call_ai_provider(prompt)
     except MissingAPIKeyError:
-        return jsonify({"error": "AI service not configured. Please contact administrator."}), 503
+        return jsonify(
+            {"error": "AI service not configured. Please contact administrator."}
+        ), 503
     except RateLimitExceededError as exc:
         return jsonify({"error": str(exc)}), 429
     except AIProviderError as exc:
@@ -404,12 +519,45 @@ def linkedin():
 @login_required
 def twitter():
     """Convert post to Twitter thread format.
-
-    Request body must contain 'post_id'.
-    Optionally saves the result as a SocialPost.
-
-    Returns:
-        JSON: Twitter thread text or error message
+    ---
+    tags:
+      - AI
+    security:
+      - SessionAuth: []
+    parameters:
+      - in: body
+        name: body
+        required: true
+        schema:
+          type: object
+          required:
+            - post_id
+          properties:
+            post_id:
+              type: integer
+              description: ID of the post to convert
+              example: 1
+    responses:
+      200:
+        description: Twitter thread generated successfully
+        schema:
+          type: object
+          properties:
+            twitter:
+              type: string
+              description: Twitter thread content
+      400:
+        description: Missing post_id
+      403:
+        description: Access denied
+      404:
+        description: Post not found
+      429:
+        description: Rate limit exceeded
+      500:
+        description: AI service error
+      503:
+        description: AI service not configured
     """
     try:
         check_rate_limit("twitter")
@@ -432,7 +580,9 @@ def twitter():
         prompt = build_twitter_prompt(post)
         result = call_ai_provider(prompt)
     except MissingAPIKeyError:
-        return jsonify({"error": "AI service not configured. Please contact administrator."}), 503
+        return jsonify(
+            {"error": "AI service not configured. Please contact administrator."}
+        ), 503
     except RateLimitExceededError as exc:
         return jsonify({"error": str(exc)}), 429
     except AIProviderError as exc:
