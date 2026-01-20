@@ -4,9 +4,10 @@ Provides fixtures for application, database, clients, and sample data.
 """
 
 import pytest
+import os
 
 from app import create_app
-from app.config import SeleniumTestConfig
+from app.config import SeleniumTestConfig, SeleniumCSRFTestConfig
 from app.extensions import db as _db
 from tests.utils.test_data import TEST_USER_1_DATA
 from tests.utils.factory import add_user
@@ -21,7 +22,9 @@ def app():
     Returns:
         Flask: Configured selenium test application
     """
-    test_app = create_app(SeleniumTestConfig)
+    # Use SeleniumCSRFTestConfig if CSRF_TEST environment variable is set
+    config_class = SeleniumCSRFTestConfig if os.environ.get('CSRF_TEST') else SeleniumTestConfig
+    test_app = create_app(config_class)
 
     with test_app.app_context():
         # Drop all tables if they exist and recreate (clean slate)

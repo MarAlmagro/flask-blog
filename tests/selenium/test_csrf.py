@@ -4,13 +4,17 @@ Selenium E2E tests for FlaskBlog CSRF Protection (Phase 1):
 - Valid CSRF token is accepted.
 """
 
+import os
 import pytest
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
 
 
-@pytest.mark.skip(reason="CSRF protection disabled in SeleniumTestConfig (WTF_CSRF_ENABLED=False)")
+@pytest.mark.skipif(
+    not os.environ.get('CSRF_TEST'),
+    reason="CSRF protection disabled in SeleniumTestConfig (WTF_CSRF_ENABLED=False)"
+)
 @pytest.mark.selenium("selenium_driver", "base_url", "test_email")
 def test_post_without_csrf_rejected(selenium_driver, base_url, test_email):
     """Should reject POST requests that are missing a CSRF token."""
