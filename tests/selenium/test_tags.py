@@ -11,7 +11,6 @@ from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
 
 
-@pytest.mark.skip(reason="Application bug: duplicate tags in input not deduplicated before DB insert (UNIQUE constraint fails)")
 @pytest.mark.selenium("selenium_driver", "base_url", "test_email")
 def test_tags_parsing_and_trimming(selenium_driver, base_url, test_email):
     """Should parse, trim, and de-duplicate tags from user input."""

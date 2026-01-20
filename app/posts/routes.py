@@ -78,7 +78,10 @@ def parse_tags(tag_string):
     if not tag_string:
         return []
 
+    # Extract and deduplicate tag names (preserve order using dict)
     tag_names = [name.strip() for name in tag_string.split(",") if name.strip()]
+    tag_names = list(dict.fromkeys(tag_names))  # Remove duplicates while preserving order
+
     tags = []
     for name in tag_names:
         tag = Tag.query.filter_by(name=name).first()
