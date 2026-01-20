@@ -33,13 +33,48 @@ class Config:
     OPENAI_API_KEY = os.environ.get("OPENAI_API_KEY")
     GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY")
 
+    # CORS configuration for future SPA support
+    CORS_ORIGINS = os.environ.get(
+        "CORS_ORIGINS", "http://localhost:3000,http://localhost:5173"
+    ).split(",")
+    CORS_SUPPORTS_CREDENTIALS = True
+    CORS_ALLOW_HEADERS = ["Content-Type", "Authorization", "X-CSRF-TOKEN"]
+    CORS_METHODS = ["GET", "POST", "PUT", "DELETE", "OPTIONS"]
+
+    # Logging configuration
+    LOG_DIR = Path(os.environ.get("LOG_DIR", basedir / "logs"))
+    LOG_FILE = os.environ.get("LOG_FILE", "flask-blog.log")
+    LOG_MAX_BYTES = int(os.environ.get("LOG_MAX_BYTES", 10240000))
+    LOG_BACKUP_COUNT = int(os.environ.get("LOG_BACKUP_COUNT", 10))
+
+    # Swagger/API Documentation configuration
+    SWAGGER = {
+        "title": "Flask Blog API",
+        "uiversion": 3,
+        "version": "1.0.0",
+        "description": "API documentation for Flask Blog application",
+        "termsOfService": "",
+        "hide_top_bar": False,
+        "specs": [
+            {
+                "endpoint": "apispec",
+                "route": "/apispec.json",
+                "rule_filter": lambda rule: True,
+                "model_filter": lambda tag: True,
+            }
+        ],
+        "static_url_path": "/flasgger_static",
+        "swagger_ui": True,
+        "specs_route": "/api/docs/",
+    }
+
 
 class DevelopmentConfig(Config):
     """Development environment configuration."""
 
     DEBUG = True
-    DB_PATH = (basedir / "flaskblog.db").resolve()
-    SQLALCHEMY_DATABASE_URI = f"sqlite:///{DB_PATH}"
+    DB_PATH = Path(os.environ.get("DEV_DB_PATH", basedir / "flaskblog.db")).resolve()
+    SQLALCHEMY_DATABASE_URI = os.environ.get("DEV_DATABASE_URL", f"sqlite:///{DB_PATH}")
 
 
 class ProductionConfig(Config):
@@ -91,13 +126,18 @@ class UnitTestConfig(Config):
     GOOGLE_CLIENT_ID = "test-client-id"
     GOOGLE_CLIENT_SECRET = "test-client-secret"
 
+
 class SeleniumTestConfig(Config):
     """Selenium Test environment configuration."""
 
     TESTING = True
     OAUTH_BYPASS = True
-    DB_PATH = (basedir / "tests/db/flaskblog-test.db").resolve()
-    SQLALCHEMY_DATABASE_URI = f"sqlite:///{DB_PATH}"
+    DB_PATH = Path(
+        os.environ.get("TEST_DB_PATH", basedir / "tests/db/flaskblog-test.db")
+    ).resolve()
+    SQLALCHEMY_DATABASE_URI = os.environ.get(
+        "TEST_DATABASE_URL", f"sqlite:///{DB_PATH}"
+    )
     WTF_CSRF_ENABLED = False
 
     # Mock OAuth credentials for testing
