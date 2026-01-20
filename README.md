@@ -10,6 +10,8 @@ A modern Flask-based blog application with Google OAuth authentication, AI-power
 - **AI Integration**: OpenAI and Google Gemini API support for content suggestions
 - **Social Media**: Generate social media posts from blog content
 - **CSRF Protection**: Secure form submissions
+- **CORS Support**: Configured for future SPA integration
+- **API Documentation**: Interactive Swagger/OpenAPI documentation at `/api/docs/`
 - **Responsive Design**: Mobile-friendly UI
 
 ## Requirements
@@ -99,12 +101,26 @@ flask --app manage db upgrade
 
 ### Development Server
 
+The application uses `DevelopmentConfig` by default when running via `run.py`:
+
 ```bash
 # Make sure your virtual environment is activated
 python run.py
 ```
 
 The application will be available at `http://localhost:5000`
+
+**Note**: The `run.py` script automatically uses `DevelopmentConfig`, which:
+- Enables debug mode for detailed error messages
+- Uses SQLite database (`flaskblog.db` in project root)
+- Allows development without setting `SECRET_KEY` (uses a default dev key)
+- Auto-reloads on code changes
+
+**For production deployment**, you must:
+1. Set the `FLASK_ENV=production` environment variable
+2. Set a secure `SECRET_KEY` in your environment
+3. Configure `DATABASE_URL` for your production database (PostgreSQL/MySQL)
+4. Use a production WSGI server (e.g., Gunicorn, uWSGI)
 
 ## Database Migrations
 
@@ -199,6 +215,43 @@ flask-blog/
 └── README.md               # This file
 ```
 
+## API Documentation
+
+Interactive API documentation is available via Swagger UI when the application is running:
+
+- **URL**: `http://localhost:5000/api/docs/`
+- **Endpoints documented**: All AI-powered content generation endpoints
+- **Features**: Request/response schemas, parameter descriptions, and examples
+
+The API documentation includes:
+- `POST /ai/summary` - Generate post summaries
+- `POST /ai/tags` - Generate tag suggestions
+- `POST /ai/linkedin` - Convert posts to LinkedIn format
+- `POST /ai/twitter` - Convert posts to Twitter threads
+
+## CORS Configuration
+
+CORS is pre-configured for future Single Page Application (SPA) integration:
+
+**Default allowed origins** (development):
+- `http://localhost:3000` (React, Next.js default)
+- `http://localhost:5173` (Vite default)
+
+**To customize CORS origins**, set the `CORS_ORIGINS` environment variable:
+
+```bash
+# Single origin
+CORS_ORIGINS=http://localhost:8080
+
+# Multiple origins (comma-separated)
+CORS_ORIGINS=http://localhost:3000,http://localhost:5173,https://yourdomain.com
+```
+
+**CORS features enabled**:
+- Credentials support (cookies, authorization headers)
+- Common headers: `Content-Type`, `Authorization`, `X-CSRF-TOKEN`
+- Methods: `GET`, `POST`, `PUT`, `DELETE`, `OPTIONS`
+
 ## Configuration
 
 The application supports multiple configurations:
@@ -208,6 +261,21 @@ The application supports multiple configurations:
 - **UnitTestConfig**: For unit tests (in-memory SQLite, CSRF disabled)
 - **SeleniumTestConfig**: For E2E tests (separate test database, CSRF disabled)
 - **SeleniumCSRFTestConfig**: For CSRF-specific E2E tests (CSRF enabled)
+
+### Environment Variables
+
+All configuration can be customized via environment variables:
+
+**Database**:
+- `DEV_DB_PATH` - Development database path (default: `flaskblog.db`)
+- `DEV_DATABASE_URL` - Development database URL (overrides `DEV_DB_PATH`)
+- `DATABASE_URL` - Production database URL (required for production)
+
+**Logging**:
+- `LOG_DIR` - Log file directory (default: `logs/`)
+- `LOG_FILE` - Log file name (default: `flask-blog.log`)
+- `LOG_MAX_BYTES` - Max log file size (default: 10MB)
+- `LOG_BACKUP_COUNT` - Number of backup log files (default: 10)
 
 ## Contributing
 
