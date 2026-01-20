@@ -3,10 +3,10 @@
 Creates and configures the Flask application instance.
 """
 
-from flask import Flask
+from flask import Flask, render_template
 from dotenv import load_dotenv
 from app.config import Config
-from app.extensions import csrf, db, login_manager, oauth
+from app.extensions import csrf, db, login_manager, migrate, oauth
 from app.models import User
 
 # Register blueprints
@@ -33,6 +33,7 @@ def create_app(config_class=Config):
 
     # Initialize extensions
     db.init_app(app)
+    migrate.init_app(app, db)
     login_manager.init_app(app)
     oauth.init_app(app)
     csrf.init_app(app)
@@ -73,8 +74,34 @@ def create_app(config_class=Config):
     # Exempt AI blueprint from CSRF (JSON API with session auth)
     csrf.exempt(ai_bp)
 
-    # Create database tables
-    with app.app_context():
-        db.create_all()
+    # Register error handlers
+    @app.errorhandler(404)
+    def not_found_error(error):
+        """Handle 404 Not Found errors.
+
+        Args:
+            error: The error object
+
+        Returns:
+            tuple: Rendered template and status code
+        """
+        return render_template("errors/404.html"), 404
+
+    @app.errorhandler(500)
+    def internal_error(error):
+        """Handle 500 Internal Server errors.
+
+        Args:
+            error: The error object
+
+        Returns:
+            tuple: Rendered template and status code
+        """
+        db.session.rollback()
+        return render_template("errors/500.html"), 500
+
+    # Create database tables (commented out - use Flask-Migrate instead)
+    # with app.app_context():
+    #     db.create_all()
 
     return app
