@@ -18,9 +18,11 @@ class Config:
     Contains common configuration settings used across all environments.
     """
 
+    OAUTH_BYPASS = False
+    TESTING = False
+    DEBUG = False
+
     SECRET_KEY = os.environ.get("SECRET_KEY") or "dev-secret-key-change-in-production"
-    DB_PATH = (basedir / "flaskblog.db").resolve()
-    SQLALCHEMY_DATABASE_URI = f"sqlite:///{DB_PATH}"
     SQLALCHEMY_TRACK_MODIFICATIONS = False
 
     # OAuth configuration
@@ -36,22 +38,34 @@ class DevelopmentConfig(Config):
     """Development environment configuration."""
 
     DEBUG = True
-    TESTING = False
+    DB_PATH = (basedir / "flaskblog.db").resolve()
+    SQLALCHEMY_DATABASE_URI = f"sqlite:///{DB_PATH}"
 
 
 class ProductionConfig(Config):
     """Production environment configuration."""
 
-    DEBUG = False
-    TESTING = False
 
-
-class TestConfig(Config):
-    """Test environment configuration."""
+class UnitTestConfig(Config):
+    """Unit Test environment configuration."""
 
     TESTING = True
     SQLALCHEMY_DATABASE_URI = "sqlite:///:memory:"
     WTF_CSRF_ENABLED = False
-    SECRET_KEY = "test-secret-key"
+
+    # Mock OAuth credentials for testing
+    GOOGLE_CLIENT_ID = "test-client-id"
+    GOOGLE_CLIENT_SECRET = "test-client-secret"
+
+class SeleniumTestConfig(Config):
+    """Selenium Test environment configuration."""
+
+    TESTING = True
+    OAUTH_BYPASS = True
+    DB_PATH = (basedir / "tests/db/flaskblog-test.db").resolve()
+    SQLALCHEMY_DATABASE_URI = f"sqlite:///{DB_PATH}"
+    WTF_CSRF_ENABLED = False
+
+    # Mock OAuth credentials for testing
     GOOGLE_CLIENT_ID = "test-client-id"
     GOOGLE_CLIENT_SECRET = "test-client-secret"

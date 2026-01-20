@@ -8,19 +8,30 @@ from flask import session as flask_session
 from flask_login import login_user
 
 from app import create_app
-from app.config import TestConfig
+from app.config import UnitTestConfig
 from app.extensions import db as _db
-from app.models import Post, Tag, User
+from tests.utils.test_data import (
+    TEST_USER_1_DATA,
+    TEST_USER_2_DATA,
+    POST_DATA,
+    DRAFT_POST_DATA,
+    TAGS_DATA,
+)
+from tests.utils.factory import (
+    add_user,
+    add_post,
+    add_tags,
+)
 
 
 @pytest.fixture
 def app():
-    """Create and configure test application instance.
+    """Create and configure unit test application instance.
 
     Returns:
         Flask: Configured test application
     """
-    test_app = create_app(TestConfig)
+    test_app = create_app(UnitTestConfig)
 
     with test_app.app_context():
         _db.create_all()
@@ -85,15 +96,7 @@ def sample_user(db):  # pylint: disable=redefined-outer-name
     Returns:
         User: Sample user instance
     """
-    user = User(
-        google_sub="test_google_sub_123",
-        email="test@example.com",
-        name="Test User",
-        avatar_url="https://example.com/avatar.jpg",
-    )
-    db.session.add(user)
-    db.session.commit()
-    return user
+    return add_user(db, TEST_USER_1_DATA)
 
 
 @pytest.fixture
@@ -106,15 +109,7 @@ def sample_user_2(db):  # pylint: disable=redefined-outer-name
     Returns:
         User: Second sample user instance
     """
-    user = User(
-        google_sub="test_google_sub_456",
-        email="test2@example.com",
-        name="Test User 2",
-        avatar_url="https://example.com/avatar2.jpg",
-    )
-    db.session.add(user)
-    db.session.commit()
-    return user
+    return add_user(db, TEST_USER_2_DATA)
 
 
 @pytest.fixture
@@ -128,17 +123,9 @@ def sample_post(db, sample_user):  # pylint: disable=redefined-outer-name
     Returns:
         Post: Sample post instance
     """
-    post = Post(
-        user_id=sample_user.id,
-        title="Test Post",
-        slug="test-post",
-        body_markdown="# Test Content\n\nThis is a test post.",
-        body_html="<h1>Test Content</h1>\n<p>This is a test post.</p>",
-        is_draft=False,
-    )
-    db.session.add(post)
-    db.session.commit()
-    return post
+    data = POST_DATA.copy()
+    data["user_id"] = sample_user.id
+    return add_post(db, data)
 
 
 @pytest.fixture
@@ -152,17 +139,9 @@ def sample_draft_post(db, sample_user):  # pylint: disable=redefined-outer-name
     Returns:
         Post: Sample draft post instance
     """
-    post = Post(
-        user_id=sample_user.id,
-        title="Draft Post",
-        slug="draft-post",
-        body_markdown="# Draft Content",
-        body_html="<h1>Draft Content</h1>",
-        is_draft=True,
-    )
-    db.session.add(post)
-    db.session.commit()
-    return post
+    data = DRAFT_POST_DATA.copy()
+    data["user_id"] = sample_user.id
+    return add_post(db, data)
 
 
 @pytest.fixture
@@ -175,12 +154,4 @@ def sample_tags(db):  # pylint: disable=redefined-outer-name
     Returns:
         list: List of Tag instances
     """
-    tags = [
-        Tag(name="python", slug="python"),
-        Tag(name="flask", slug="flask"),
-        Tag(name="testing", slug="testing"),
-    ]
-    for tag in tags:
-        db.session.add(tag)
-    db.session.commit()
-    return tags
+    return add_tags(db, TAGS_DATA)

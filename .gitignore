@@ -19,6 +19,9 @@ $RECYCLE.BIN/
 .idea/
 .vs/
 .cursor/
+.cursorignore
+.windsurf/
+.codeiumignore
 *.iml
 *.iws
 *.ipr

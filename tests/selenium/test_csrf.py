@@ -9,18 +9,16 @@ from selenium.webdriver.common.by import By
 from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
 
-TEST_EMAIL = "testuser@example.com"
 
-
-@pytest.mark.usefixtures("selenium_driver", "base_url")
-def test_post_without_csrf_rejected(selenium_driver, base_url):
+@pytest.mark.selenium("selenium_driver", "base_url", "test_email")
+def test_post_without_csrf_rejected(selenium_driver, base_url, test_email):
     """Should reject POST requests that are missing a CSRF token."""
     driver = selenium_driver
     # Get new post page and then simulate a request WITHOUT the CSRF token by removing it.
-    driver.get(f"{base_url}/auth/callback/google?test_user={TEST_EMAIL}")
+    driver.get(f"{base_url}/auth/callback/google?test_user={test_email}")
     driver.get(f"{base_url}/posts/new")
     title = driver.find_element(By.NAME, "title")
-    body = driver.find_element(By.NAME, "body_markdown")
+    body = driver.find_element(By.NAME, "body")
     title.send_keys("NO CSRF")
     body.send_keys("No CSRF test")
     # Remove CSRF input
@@ -33,14 +31,14 @@ def test_post_without_csrf_rejected(selenium_driver, base_url):
     assert "CSRF" in driver.page_source or "token" in driver.page_source
 
 
-@pytest.mark.usefixtures("selenium_driver", "base_url")
-def test_post_with_valid_csrf_accepted(selenium_driver, base_url):
+@pytest.mark.selenium("selenium_driver", "base_url", "test_email")
+def test_post_with_valid_csrf_accepted(selenium_driver, base_url, test_email):
     """Should accept POST requests with a valid CSRF token."""
     driver = selenium_driver
-    driver.get(f"{base_url}/auth/callback/google?test_user={TEST_EMAIL}")
+    driver.get(f"{base_url}/auth/callback/google?test_user={test_email}")
     driver.get(f"{base_url}/posts/new")
     title = driver.find_element(By.NAME, "title")
-    body = driver.find_element(By.NAME, "body_markdown")
+    body = driver.find_element(By.NAME, "body")
     title.send_keys("CSRF OK")
     body.send_keys("CSRF works!")
     driver.find_element(By.CSS_SELECTOR, "button[type='submit']").click()

@@ -8,43 +8,33 @@ Selenium E2E tests for FlaskBlog Authentication (Phase 1):
 """
 
 import pytest
-from selenium.webdriver.common.by import By
 from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
-from .base import TEST_EMAIL
 
 
-@pytest.mark.usefixtures("selenium_driver", "base_url")
-def test_login_bypass(selenium_driver, base_url):
+@pytest.mark.selenium("selenium_driver", "base_url", "test_email")
+def test_login_bypass(selenium_driver, base_url, test_email):
     """Should login via test_user bypass and reach the posts page."""
     driver = selenium_driver
-
     # Trigger bypass login
-    driver.get(f"{base_url}/auth/callback/google?test_user={TEST_EMAIL}")
+    driver.get(f"{base_url}/auth/callback/google?test_user={test_email}")
 
-    # Wait until the posts page is visible
-    WebDriverWait(driver, 10).until(
-        EC.presence_of_element_located((By.CSS_SELECTOR, "h1"))
-    )
-
-    # Validate we are in /posts/
-    assert "/posts" in driver.current_url
+    # Wait until the welcome page is visible (user with no posts)
+    WebDriverWait(driver, 5).until(EC.url_to_be(f"{base_url}/"))
 
     # Validate the page content indicates successful login
-    assert "My Posts" in driver.page_source
+    assert "Welcome" in driver.page_source
 
 
-@pytest.mark.usefixtures("selenium_driver", "base_url")
-def test_logout_clears_session(selenium_driver, base_url):
+@pytest.mark.selenium("selenium_driver", "base_url", "test_email")
+def test_logout_clears_session(selenium_driver, base_url, test_email):
     """Should log out and clear session so protected pages become inaccessible."""
     driver = selenium_driver
 
     # 1. Login via bypass
-    driver.get(f"{base_url}/auth/callback/google?test_user={TEST_EMAIL}")
-    WebDriverWait(driver, 10).until(
-        EC.presence_of_element_located((By.CSS_SELECTOR, "h1"))
-    )
-    assert "/posts" in driver.current_url
+    driver.get(f"{base_url}/auth/callback/google?test_user={test_email}")
+    # Wait until the welcome page is visible (user with no posts)
+    WebDriverWait(driver, 5).until(EC.url_to_be(f"{base_url}/"))
 
     # 2. Logout
     driver.get(f"{base_url}/auth/logout")
@@ -59,7 +49,7 @@ def test_logout_clears_session(selenium_driver, base_url):
     assert "accounts.google.com" in driver.current_url
 
 
-@pytest.mark.usefixtures("selenium_driver", "base_url")
+@pytest.mark.selenium("selenium_driver", "base_url")
 def test_protected_route_requires_login(selenium_driver, base_url):
     """Unauthenticated users should be redirected to external OAuth login."""
     driver = selenium_driver

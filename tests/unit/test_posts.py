@@ -3,6 +3,8 @@
 Tests CRUD operations, access control, and helper functions.
 """
 
+import pytest
+
 from app.models import Post, Tag
 from app.posts.routes import (
     generate_unique_slug,
@@ -12,6 +14,7 @@ from app.posts.routes import (
 )
 
 
+@pytest.mark.unit
 class TestListPosts:
     """Tests for list posts route."""
 
@@ -123,6 +126,7 @@ class TestListPosts:
             assert second_pos < first_pos
 
 
+@pytest.mark.unit
 class TestCreatePost:
     """Tests for create post route."""
 
@@ -302,6 +306,7 @@ class TestCreatePost:
             assert posts[1].slug == "test-post-1"
 
 
+@pytest.mark.unit
 class TestViewPost:
     """Tests for view post routes."""
 
@@ -401,6 +406,7 @@ class TestViewPost:
         assert response.status_code == 404
 
 
+@pytest.mark.unit
 class TestEditPost:
     """Tests for edit post route."""
 
@@ -595,6 +601,7 @@ class TestEditPost:
             assert "python" not in tag_names
 
 
+@pytest.mark.unit
 class TestDeletePost:
     """Tests for delete post route."""
 
@@ -659,6 +666,7 @@ class TestDeletePost:
             assert response.status_code == 404
 
 
+@pytest.mark.unit
 class TestHelperFunctions:
     """Tests for helper functions."""
 

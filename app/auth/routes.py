@@ -54,7 +54,7 @@ def callback_google():
         Response: Redirect to posts list page
     """
     # --- Development bypass for direct login ---
-    if current_app.debug:
+    if current_app.config.get("OAUTH_BYPASS"):
         test_email = request.args.get("test_user")
         if test_email:
             user = User.query.filter_by(email=test_email).first()

@@ -4,6 +4,7 @@ Tests AI endpoints, rate limiting, caching, and provider functions.
 All AI provider calls are mocked to avoid hitting real APIs.
 """
 
+import pytest
 from unittest.mock import MagicMock, patch
 
 from app.ai.routes import (
@@ -19,6 +20,7 @@ from app.ai.routes import (
 from app.models import SocialPost
 
 
+@pytest.mark.unit
 class TestRateLimiting:
     """Tests for rate limiting functionality."""
 
@@ -103,6 +105,7 @@ class TestRateLimiting:
                 assert response.status_code == 200
 
 
+@pytest.mark.unit
 class TestSummaryEndpoint:
     """Tests for summary endpoint."""
 
@@ -232,6 +235,7 @@ class TestSummaryEndpoint:
                 assert "unavailable" in data["summary"].lower()
 
 
+@pytest.mark.unit
 class TestTagsEndpoint:
     """Tests for tags endpoint."""
 
@@ -329,6 +333,7 @@ class TestTagsEndpoint:
                 assert not mock_ai.called
 
 
+@pytest.mark.unit
 class TestLinkedInEndpoint:
     """Tests for LinkedIn endpoint."""
 
@@ -452,6 +457,7 @@ class TestLinkedInEndpoint:
                 assert count == 1
 
 
+@pytest.mark.unit
 class TestTwitterEndpoint:
     """Tests for Twitter endpoint."""
 
@@ -572,6 +578,7 @@ class TestTwitterEndpoint:
                 assert count == 1
 
 
+@pytest.mark.unit
 class TestAIProviderHelpers:
     """Tests for AI provider helper functions."""
 
@@ -680,6 +687,7 @@ class TestAIProviderHelpers:
                 assert "unavailable" in result.lower()
 
 
+@pytest.mark.unit
 class TestPromptBuilders:
     """Tests for prompt builder functions."""
 

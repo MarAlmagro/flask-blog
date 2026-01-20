@@ -16,14 +16,20 @@ from selenium.webdriver.chrome.options import Options
 from selenium.webdriver.chrome.service import Service as ChromeService
 from webdriver_manager.chrome import ChromeDriverManager
 
-TEST_EMAIL = "testuser@example.com"
 
+@pytest.fixture(scope="function")
+def base_url(live_server):
+    """Base URL for FlaskBlog E2E tests.
 
-@pytest.fixture(scope="session")
-def base_url():
-    """Base URL for FlaskBlog E2E tests."""
-    return "http://127.0.0.1:5000"
+    Uses pytest-flask's live_server fixture to start the Flask app automatically.
 
+    Args:
+        live_server: pytest-flask fixture that starts the Flask app
+
+    Returns:
+        str: Base URL of the running test server
+    """
+    return live_server.url()
 
 @pytest.fixture(scope="function")
 def selenium_driver():

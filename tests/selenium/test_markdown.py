@@ -11,14 +11,12 @@ from selenium.webdriver.common.by import By
 from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
 
-TEST_EMAIL = "testuser@example.com"
 
-
-@pytest.mark.usefixtures("selenium_driver", "base_url")
-def test_markdown_live_preview(selenium_driver, base_url):
+@pytest.mark.selenium("selenium_driver", "base_url", "test_email")
+def test_markdown_live_preview(selenium_driver, base_url, test_email):
     """Should update the live preview when typing markdown."""
     driver = selenium_driver
-    driver.get(f"{base_url}/auth/callback/google?test_user={TEST_EMAIL}")
+    driver.get(f"{base_url}/auth/callback/google?test_user={test_email}")
     driver.get(f"{base_url}/posts/new")
     textarea = WebDriverWait(driver, 10).until(
         EC.presence_of_element_located(
@@ -34,14 +32,14 @@ def test_markdown_live_preview(selenium_driver, base_url):
     assert "<strong>bold</strong>" in preview.get_attribute("innerHTML")
 
 
-@pytest.mark.usefixtures("selenium_driver", "base_url")
-def test_markdown_saves_to_html(selenium_driver, base_url):
+@pytest.mark.selenium("selenium_driver", "base_url", "test_email")
+def test_markdown_saves_to_html(selenium_driver, base_url, test_email):
     """Should convert markdown to HTML and sanitize on save."""
     driver = selenium_driver
-    driver.get(f"{base_url}/auth/callback/google?test_user={TEST_EMAIL}")
+    driver.get(f"{base_url}/auth/callback/google?test_user={test_email}")
     driver.get(f"{base_url}/posts/new")
     title = driver.find_element(By.NAME, "title")
-    textarea = driver.find_element(By.NAME, "body_markdown")
+    textarea = driver.find_element(By.NAME, "body")
     title.send_keys("MD HTML Test")
     textarea.send_keys("<b>bold html</b>")
     driver.find_element(By.CSS_SELECTOR, "button[type='submit']").click()
@@ -58,14 +56,14 @@ def test_markdown_saves_to_html(selenium_driver, base_url):
     assert "bold html" in content
 
 
-@pytest.mark.usefixtures("selenium_driver", "base_url")
-def test_markdown_code_blocks_render(selenium_driver, base_url):
+@pytest.mark.selenium("selenium_driver", "base_url", "test_email")
+def test_markdown_code_blocks_render(selenium_driver, base_url, test_email):
     """Should properly render markdown code blocks as HTML."""
     driver = selenium_driver
-    driver.get(f"{base_url}/auth/callback/google?test_user={TEST_EMAIL}")
+    driver.get(f"{base_url}/auth/callback/google?test_user={test_email}")
     driver.get(f"{base_url}/posts/new")
     title = driver.find_element(By.NAME, "title")
-    textarea = driver.find_element(By.NAME, "body_markdown")
+    textarea = driver.find_element(By.NAME, "body")
     title.send_keys("MD Code Test")
     textarea.send_keys("```python\nprint('hi')\n```")
     driver.find_element(By.CSS_SELECTOR, "button[type='submit']").click()

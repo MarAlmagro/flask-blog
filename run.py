@@ -9,12 +9,8 @@ from app import create_app
 from app.config import DevelopmentConfig, ProductionConfig
 
 if __name__ == "__main__":
-    env = os.environ.get("FLASK_ENV", "development")
-    if env == "production":
-        app = create_app(ProductionConfig)
-        DEBUG_FLAG = ProductionConfig.DEBUG
-    else:
-        app = create_app(DevelopmentConfig)
-        DEBUG_FLAG = DevelopmentConfig.DEBUG
+    env = os.environ.get('FLASK_ENV', 'development')
+    config_class = ProductionConfig if env == 'production' else DevelopmentConfig
 
-    app.run(debug=DEBUG_FLAG)
+    app = create_app(config_class)
+    app.run(debug=config_class.DEBUG)

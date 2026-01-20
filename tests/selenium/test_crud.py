@@ -9,15 +9,18 @@ import pytest
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
-from .base import TEST_EMAIL
 
 
-@pytest.mark.usefixtures("selenium_driver", "base_url")
-def test_create_post_requires_fields(selenium_driver, base_url):
+@pytest.mark.selenium("selenium_driver", "base_url", "test_email")
+def test_create_post_requires_fields(selenium_driver, base_url, test_email):
     """Should enforce required fields for post creation (title, body)."""
-    
+
     driver = selenium_driver
-    driver.get(f"{base_url}/auth/callback/google?test_user={TEST_EMAIL}")
+    driver.get(f"{base_url}/auth/callback/google?test_user={test_email}")
+
+    # Wait until the welcome page is visible (user with no posts)
+    # WebDriverWait(driver, 5).until(EC.url_to_be(f"{base_url}/"))
+
     driver.get(f"{base_url}/posts/new")
     # Submit with no data, expect validation error
     driver.find_element(By.CSS_SELECTOR, "button[type='submit']").click()
@@ -28,14 +31,14 @@ def test_create_post_requires_fields(selenium_driver, base_url):
     assert "required" in driver.page_source or "Body" in driver.page_source
 
 
-@pytest.mark.usefixtures("selenium_driver", "base_url")
-def test_create_draft_post_and_publish(selenium_driver, base_url):
+@pytest.mark.selenium("selenium_driver", "base_url", "test_email")
+def test_create_draft_post_and_publish(selenium_driver, base_url, test_email):
     """Should allow draft post creation and publishing via toggle."""
 
     driver = selenium_driver
 
     # Login stub
-    driver.get(f"{base_url}/auth/callback/google?test_user={TEST_EMAIL}")
+    driver.get(f"{base_url}/auth/callback/google?test_user={test_email}")
 
     # Go to new post
     driver.get(f"{base_url}/posts/new")
@@ -66,12 +69,12 @@ def test_create_draft_post_and_publish(selenium_driver, base_url):
     driver.find_element(By.CSS_SELECTOR, "button[type='submit']").click()
 
 
-@pytest.mark.usefixtures("selenium_driver", "base_url")
-def test_edit_post_regenerates_html(selenium_driver, base_url):
+@pytest.mark.selenium("selenium_driver", "base_url", "test_email")
+def test_edit_post_regenerates_html(selenium_driver, base_url, test_email):
     """Should regenerate HTML when markdown is edited."""
 
     driver = selenium_driver
-    driver.get(f"{base_url}/auth/callback/google?test_user={TEST_EMAIL}")
+    driver.get(f"{base_url}/auth/callback/google?test_user={test_email}")
     driver.get(f"{base_url}/posts/new")
     driver.find_element(By.NAME, "title").send_keys("Edit HTML Test")
     driver.find_element(By.NAME, "body").send_keys("before edit")
@@ -88,12 +91,12 @@ def test_edit_post_regenerates_html(selenium_driver, base_url):
     assert "before edit" not in driver.page_source
 
 
-@pytest.mark.usefixtures("selenium_driver", "base_url")
-def test_edit_post_html_unchanged_on_no_change(selenium_driver, base_url):
+@pytest.mark.selenium("selenium_driver", "base_url", "test_email")
+def test_edit_post_html_unchanged_on_no_change(selenium_driver, base_url, test_email):
     """Should preserve HTML if markdown is not changed on edit."""
-    
+
     driver = selenium_driver
-    driver.get(f"{base_url}/auth/callback/google?test_user={TEST_EMAIL}")
+    driver.get(f"{base_url}/auth/callback/google?test_user={test_email}")
     driver.get(f"{base_url}/posts/new")
     driver.find_element(By.NAME, "title").send_keys("Edit No Change Test")
     driver.find_element(By.NAME, "body").send_keys("should not change")
@@ -106,14 +109,14 @@ def test_edit_post_html_unchanged_on_no_change(selenium_driver, base_url):
     assert "should not change" in driver.page_source
 
 
-@pytest.mark.usefixtures("selenium_driver", "base_url")
-def test_delete_post_removes_post(selenium_driver, base_url):
+@pytest.mark.selenium("selenium_driver", "base_url", "test_email")
+def test_delete_post_removes_post(selenium_driver, base_url, test_email):
     """Should remove a post from the list after deletion via confirmation dialog."""
 
     driver = selenium_driver
 
     # Login as test user
-    driver.get(f"{base_url}/auth/callback/google?test_user={TEST_EMAIL}")
+    driver.get(f"{base_url}/auth/callback/google?test_user={test_email}")
 
     # Create a new post
     driver.get(f"{base_url}/posts/new")
@@ -123,11 +126,16 @@ def test_delete_post_removes_post(selenium_driver, base_url):
 
     # Wait for the "Delete Post" link and click it
     del_button = WebDriverWait(driver, 5).until(
-        EC.element_to_be_clickable((By.CSS_SELECTOR, "form[action*='/delete'] button[type='submit']"))
+        EC.element_to_be_clickable(
+            (By.CSS_SELECTOR, "form[action*='/delete'] button[type='submit']")
+        )
     )
 
     # disable confirm JS ("Are you sure you want to delete this post?")
-    driver.execute_script("arguments[0].onsubmit = null;", del_button.find_element(By.XPATH, "./ancestor::form"))
+    driver.execute_script(
+        "arguments[0].onsubmit = null;",
+        del_button.find_element(By.XPATH, "./ancestor::form"),
+    )
     # Click the Delete Post button
     del_button.click()
 

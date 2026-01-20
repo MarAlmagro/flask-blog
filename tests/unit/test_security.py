@@ -3,9 +3,11 @@
 Tests CSRF protection, authentication, authorization, and input validation.
 """
 
+import pytest
 from app.models import Post
 
 
+@pytest.mark.unit
 class TestCSRFProtection:
     """Tests for CSRF protection."""
 
@@ -40,6 +42,7 @@ class TestCSRFProtection:
                 assert response.status_code == 200
 
 
+@pytest.mark.unit
 class TestAuthenticationAndAuthorization:
     """Tests for authentication and authorization."""
 
@@ -213,6 +216,7 @@ class TestAuthenticationAndAuthorization:
             assert response.status_code == 200
 
 
+@pytest.mark.unit
 class TestSessionManagement:
     """Tests for session management."""
 
@@ -266,6 +270,7 @@ class TestSessionManagement:
             assert response2.status_code == 200
 
 
+@pytest.mark.unit
 class TestInputValidation:
     """Tests for input validation and sanitization."""
 

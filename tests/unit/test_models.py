@@ -10,6 +10,7 @@ from sqlalchemy.exc import IntegrityError
 from app.models import Post, SocialPost, Tag, User
 
 
+@pytest.mark.unit
 class TestUserModel:
     """Tests for User model."""
 
@@ -102,6 +103,7 @@ class TestUserModel:
         assert post2.author == sample_user
 
 
+@pytest.mark.unit
 class TestPostModel:
     """Tests for Post model."""
 
@@ -278,6 +280,7 @@ class TestPostModel:
         assert sample_tags[1] in post.tags
 
 
+@pytest.mark.unit
 class TestTagModel:
     """Tests for Tag model."""
 
@@ -333,6 +336,7 @@ class TestTagModel:
         assert post2 in tag.posts
 
 
+@pytest.mark.unit
 class TestSocialPostModel:
     """Tests for SocialPost model."""
 

@@ -530,7 +530,7 @@ def seed_database():
         print("\n" + "=" * 50)
         print("Database seeding completed successfully!")
         print("=" * 50)
-        print(f"\nSummary:")
+        print("\nSummary:")
         print(f"  - {len(users)} users created")
         print(f"  - {len(tags)} tags created")
         print(f"  - {len(posts)} posts created")

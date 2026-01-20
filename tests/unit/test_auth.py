@@ -3,6 +3,7 @@
 Tests OAuth login flow, callback handling, and logout functionality.
 """
 
+import pytest
 from unittest.mock import patch
 
 from authlib.integrations.base_client.errors import OAuthError
@@ -11,6 +12,7 @@ from flask import redirect
 from app.models import User
 
 
+@pytest.mark.unit
 class TestOAuthLoginFlow:
     """Tests for OAuth login flow."""
 
@@ -39,6 +41,7 @@ class TestOAuthLoginFlow:
             assert response.status_code == 302
 
 
+@pytest.mark.unit
 class TestOAuthCallback:
     """Tests for OAuth callback handling."""
 
@@ -139,6 +142,7 @@ class TestOAuthCallback:
             assert response.location.endswith("/")
 
 
+@pytest.mark.unit
 class TestDevelopmentBypass:
     """Tests for development bypass functionality."""
 
@@ -146,7 +150,7 @@ class TestDevelopmentBypass:
         self, client, sample_user, app
     ):  # pylint: disable=unused-argument
         """Test development bypass with existing user."""
-        app.config["DEBUG"] = True
+        app.config["OAUTH_BYPASS"] = True
 
         with client:
             response = client.get(
@@ -158,7 +162,7 @@ class TestDevelopmentBypass:
 
     def test_development_bypass_with_nonexistent_user(self, client, app):
         """Test development bypass with non-existent user."""
-        app.config["DEBUG"] = True
+        app.config["OAUTH_BYPASS"] = True
 
         response = client.get("/auth/callback/google?test_user=nonexistent@example.com")
 
@@ -192,6 +196,7 @@ class TestDevelopmentBypass:
             assert user is not None
 
 
+@pytest.mark.unit
 class TestLogout:
     """Tests for logout functionality."""
 

@@ -3,7 +3,9 @@
 Tests basic pages like home/index.
 """
 
+import pytest
 
+@pytest.mark.unit
 class TestIndexRoute:
     """Tests for index route."""
 
