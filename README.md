@@ -57,10 +57,33 @@ cp .env.example .env
 
 Edit `.env` and fill in your credentials:
 
-- `SECRET_KEY`: Generate with `python -c "import secrets; print(secrets.token_hex(32))"`
+#### SECRET_KEY (Required)
+Generate a secure random key using one of these methods:
+
+```bash
+# Method 1: Using Python secrets module (recommended)
+python -c "import secrets; print(secrets.token_hex(32))"
+
+# Method 2: Using OpenSSL
+openssl rand -hex 32
+
+# Method 3: Using the project's virtual environment
+.venv\Scripts\python -c "import secrets; print(secrets.token_hex(32))"  # Windows
+.venv/bin/python -c "import secrets; print(secrets.token_hex(32))"      # Linux/Mac
+```
+
+**CRITICAL**: Never use the default value in production. The SECRET_KEY is used for:
+- Session encryption
+- CSRF token generation
+- Password reset tokens
+- Other cryptographic operations
+
+#### OAuth Credentials
 - `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`: Get from [Google Cloud Console](https://console.cloud.google.com/apis/credentials)
-- `OPENAI_API_KEY` (Optional): Get from [OpenAI Platform](https://platform.openai.com/api-keys)
-- `GEMINI_API_KEY` (Optional): Get from [Google AI Studio](https://makersuite.google.com/app/apikey)
+
+#### AI API Keys (Optional)
+- `OPENAI_API_KEY`: Get from [OpenAI Platform](https://platform.openai.com/api-keys)
+- `GEMINI_API_KEY`: Get from [Google AI Studio](https://makersuite.google.com/app/apikey)
 
 ### 5. Initialize the database
 
