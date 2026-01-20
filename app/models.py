@@ -162,3 +162,30 @@ class SocialPost(db.Model):
     )
 
     post = db.relationship("Post", backref=db.backref("social_posts", lazy=True))
+
+
+class RateLimit(db.Model):
+    """RateLimit model for persistent API rate limiting.
+
+    Attributes:
+        id: Primary key
+        user_id: Foreign key to User
+        endpoint: API endpoint being rate limited
+        request_count: Number of requests in current window
+        window_start: Start time of current rate limit window
+        window_duration: Duration of rate limit window in seconds
+    """
+
+    __tablename__ = "rate_limit"
+
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("user.id"), nullable=False)
+    endpoint = db.Column(db.String(100), nullable=False)
+    request_count = db.Column(db.Integer, default=0, nullable=False)
+    window_start = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
+    window_duration = db.Column(db.Integer, default=3600, nullable=False)  # 1 hour default
+
+    # Composite index for efficient lookups
+    __table_args__ = (db.Index("idx_user_endpoint", "user_id", "endpoint"),)
+
+    user = db.relationship("User", backref=db.backref("rate_limits", lazy=True))

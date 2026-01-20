@@ -6,7 +6,7 @@ Implements session-based rate limiting.
 
 import os
 
-from flask import jsonify, request, session
+from flask import jsonify, request
 from flask_login import current_user, login_required
 import google.generativeai as genai
 from google.api_core import exceptions as google_api_exceptions
@@ -14,36 +14,41 @@ from openai import APIConnectionError, APIError, OpenAI, RateLimitError
 
 from app.ai import ai_bp
 from app.ai.exceptions import MissingAPIKeyError, RateLimitExceededError, AIProviderError
+from app.ai.rate_limit import AIRateLimiter
 from app.extensions import db
 from app.models import Post, SocialPost
 
 # Rate limiting configuration
-MAX_REQUESTS_PER_SESSION = 10
-RATE_LIMIT_KEY = "ai_request_count"
-RATE_LIMIT_MESSAGE = "Rate limit exceeded"
 POST_ID_REQUIRED_MESSAGE = "post_id required"
 POST_NOT_FOUND_MESSAGE = "Post not found"
 ACCESS_DENIED_MESSAGE = "Access denied"
 
+# Initialize persistent rate limiter (10 requests per hour)
+rate_limiter = AIRateLimiter(max_requests=10, window_duration=3600)
 
-def check_rate_limit():
-    """Check if user has exceeded rate limit.
+
+def check_rate_limit(endpoint):
+    """Check if user has exceeded rate limit for endpoint.
+
+    Args:
+        endpoint: API endpoint identifier
 
     Returns:
-        bool: True if within limit, False if exceeded
+        bool: True if within limit
 
     Raises:
         RateLimitExceededError: If rate limit is exceeded
     """
-    count = session.get(RATE_LIMIT_KEY, 0)
-    if count >= MAX_REQUESTS_PER_SESSION:
-        raise RateLimitExceededError(RATE_LIMIT_MESSAGE)
-    return True
+    return rate_limiter.check_rate_limit(current_user.id, endpoint)
 
 
-def increment_rate_limit():
-    """Increment rate limit counter for current session."""
-    session[RATE_LIMIT_KEY] = session.get(RATE_LIMIT_KEY, 0) + 1
+def increment_rate_limit(endpoint):
+    """Increment rate limit counter for current user and endpoint.
+
+    Args:
+        endpoint: API endpoint identifier
+    """
+    rate_limiter.increment_count(current_user.id, endpoint)
 
 
 def build_summary_prompt(post):
@@ -249,9 +254,9 @@ def summary():
         JSON: Summary text or error message
     """
     try:
-        check_rate_limit()
-    except RateLimitExceededError:
-        return jsonify({"error": "Rate limit exceeded. Please try again later."}), 429
+        check_rate_limit("summary")
+    except RateLimitExceededError as exc:
+        return jsonify({"error": str(exc)}), 429
 
     post_id = request.json.get("post_id")
     if not post_id:
@@ -275,8 +280,8 @@ def summary():
         result = call_ai_provider(prompt)
     except MissingAPIKeyError:
         return jsonify({"error": "AI service not configured. Please contact administrator."}), 503
-    except RateLimitExceededError:
-        return jsonify({"error": "AI provider rate limit exceeded. Please try again later."}), 429
+    except RateLimitExceededError as exc:
+        return jsonify({"error": str(exc)}), 429
     except AIProviderError as exc:
         return jsonify({"error": f"AI service error: {str(exc)}"}), 500
 
@@ -284,7 +289,7 @@ def summary():
     post.summary_cached = result
     db.session.commit()
 
-    increment_rate_limit()
+    increment_rate_limit("summary")
 
     return jsonify({"summary": result, "cached": False})
 
@@ -301,9 +306,9 @@ def tags():
         JSON: Comma-separated tags or error message
     """
     try:
-        check_rate_limit()
-    except RateLimitExceededError:
-        return jsonify({"error": "Rate limit exceeded. Please try again later."}), 429
+        check_rate_limit("tags")
+    except RateLimitExceededError as exc:
+        return jsonify({"error": str(exc)}), 429
 
     post_id = request.json.get("post_id")
     if not post_id:
@@ -327,8 +332,8 @@ def tags():
         result = call_ai_provider(prompt)
     except MissingAPIKeyError:
         return jsonify({"error": "AI service not configured. Please contact administrator."}), 503
-    except RateLimitExceededError:
-        return jsonify({"error": "AI provider rate limit exceeded. Please try again later."}), 429
+    except RateLimitExceededError as exc:
+        return jsonify({"error": str(exc)}), 429
     except AIProviderError as exc:
         return jsonify({"error": f"AI service error: {str(exc)}"}), 500
 
@@ -336,7 +341,7 @@ def tags():
     post.ai_tags_cached = result
     db.session.commit()
 
-    increment_rate_limit()
+    increment_rate_limit("tags")
 
     return jsonify({"tags": result, "cached": False})
 
@@ -353,9 +358,9 @@ def linkedin():
         JSON: LinkedIn-formatted text or error message
     """
     try:
-        check_rate_limit()
-    except RateLimitExceededError:
-        return jsonify({"error": "Rate limit exceeded. Please try again later."}), 429
+        check_rate_limit("linkedin")
+    except RateLimitExceededError as exc:
+        return jsonify({"error": str(exc)}), 429
 
     post_id = request.json.get("post_id")
     if not post_id:
@@ -374,12 +379,12 @@ def linkedin():
         result = call_ai_provider(prompt)
     except MissingAPIKeyError:
         return jsonify({"error": "AI service not configured. Please contact administrator."}), 503
-    except RateLimitExceededError:
-        return jsonify({"error": "AI provider rate limit exceeded. Please try again later."}), 429
+    except RateLimitExceededError as exc:
+        return jsonify({"error": str(exc)}), 429
     except AIProviderError as exc:
         return jsonify({"error": f"AI service error: {str(exc)}"}), 500
 
-    increment_rate_limit()
+    increment_rate_limit("linkedin")
 
     # Save as SocialPost
     social_post = SocialPost.query.filter_by(
@@ -407,9 +412,9 @@ def twitter():
         JSON: Twitter thread text or error message
     """
     try:
-        check_rate_limit()
-    except RateLimitExceededError:
-        return jsonify({"error": "Rate limit exceeded. Please try again later."}), 429
+        check_rate_limit("twitter")
+    except RateLimitExceededError as exc:
+        return jsonify({"error": str(exc)}), 429
 
     post_id = request.json.get("post_id")
     if not post_id:
@@ -428,12 +433,12 @@ def twitter():
         result = call_ai_provider(prompt)
     except MissingAPIKeyError:
         return jsonify({"error": "AI service not configured. Please contact administrator."}), 503
-    except RateLimitExceededError:
-        return jsonify({"error": "AI provider rate limit exceeded. Please try again later."}), 429
+    except RateLimitExceededError as exc:
+        return jsonify({"error": str(exc)}), 429
     except AIProviderError as exc:
         return jsonify({"error": f"AI service error: {str(exc)}"}), 500
 
-    increment_rate_limit()
+    increment_rate_limit("twitter")
 
     # Save as SocialPost
     social_post = SocialPost.query.filter_by(
