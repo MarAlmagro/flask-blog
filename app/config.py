@@ -128,6 +128,12 @@ class UnitTestConfig(Config):
     SQLALCHEMY_DATABASE_URI = "sqlite:///:memory:"
     WTF_CSRF_ENABLED = False
 
+    # SQLite engine options to prevent connection warnings
+    SQLALCHEMY_ENGINE_OPTIONS = {
+        "pool_pre_ping": False,
+        "poolclass": None,
+    }
+
     # Mock OAuth credentials for testing
     GOOGLE_CLIENT_ID = "test-client-id"
     GOOGLE_CLIENT_SECRET = "test-client-secret"
@@ -145,6 +151,12 @@ class SeleniumTestConfig(Config):
         "TEST_DATABASE_URL", f"sqlite:///{DB_PATH}"
     )
     WTF_CSRF_ENABLED = False
+
+    # SQLite engine options to prevent connection warnings
+    SQLALCHEMY_ENGINE_OPTIONS = {
+        "pool_pre_ping": False,
+        "poolclass": None,
+    }
 
     # Mock OAuth credentials for testing
     GOOGLE_CLIENT_ID = "test-client-id"

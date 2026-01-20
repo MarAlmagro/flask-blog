@@ -4,7 +4,7 @@ Populates the database with realistic test data for development.
 """
 
 import random
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 
 from app import create_app
 from app.config import DevelopmentConfig
@@ -408,12 +408,12 @@ Remember: security is an ongoing process, not a one-time task!""",
         body_html = post_data["body_markdown"]
 
         # Get tags
-        post_tags = [
-            tag for tag in tags if tag.name in post_data["tag_names"]
-        ]
+        post_tags = [tag for tag in tags if tag.name in post_data["tag_names"]]
 
         # Create post with timestamp variation
-        created_at = datetime.utcnow() - timedelta(days=random.randint(1, 30))
+        created_at = datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(
+            days=random.randint(1, 30)
+        )
 
         post = Post(
             user_id=user.id,
@@ -544,4 +544,3 @@ def seed_database():
 
 if __name__ == "__main__":
     seed_database()
-

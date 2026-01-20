@@ -12,6 +12,7 @@ from app.extensions import db as _db
 from tests.utils.test_data import TEST_USER_1_DATA
 from tests.utils.factory import add_user
 
+
 @pytest.fixture(scope="session")
 def app():
     """Create and configure selenium test application instance.
@@ -23,7 +24,9 @@ def app():
         Flask: Configured selenium test application
     """
     # Use SeleniumCSRFTestConfig if CSRF_TEST environment variable is set
-    config_class = SeleniumCSRFTestConfig if os.environ.get('CSRF_TEST') else SeleniumTestConfig
+    config_class = (
+        SeleniumCSRFTestConfig if os.environ.get("CSRF_TEST") else SeleniumTestConfig
+    )
     test_app = create_app(config_class)
 
     with test_app.app_context():
@@ -34,6 +37,7 @@ def app():
         # Clean up at session end
         _db.session.remove()
         _db.drop_all()
+        _db.engine.dispose()
 
 
 @pytest.fixture(autouse=True)
@@ -101,8 +105,10 @@ def sample_user(db, app):  # pylint: disable=redefined-outer-name
     Returns:
         UserProxy: Proxy object with user email and id (session-independent)
     """
+
     class UserProxy:
         """Proxy object that holds user data without session binding."""
+
         def __init__(self, email, user_id):
             self.email = email
             self.id = user_id
@@ -145,6 +151,7 @@ def live_server(app):  # pylint: disable=redefined-outer-name
 
     class LiveServer:
         """Live server wrapper with url() method."""
+
         def __init__(self, host, port):
             self.host = host
             self.port = port
@@ -153,12 +160,12 @@ def live_server(app):  # pylint: disable=redefined-outer-name
             """Return the base URL of the server."""
             return f"http://{self.host}:{self.port}"
 
-    server = make_server('127.0.0.1', 5000, app)
+    server = make_server("127.0.0.1", 5000, app)
     thread = threading.Thread(target=server.serve_forever)
     thread.daemon = True
     thread.start()
 
-    live_server_obj = LiveServer('127.0.0.1', 5000)
+    live_server_obj = LiveServer("127.0.0.1", 5000)
     yield live_server_obj
 
     server.shutdown()

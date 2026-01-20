@@ -5,7 +5,7 @@
 Defines all database models: User, Post, Tag, and their relationships.
 """
 
-from datetime import datetime
+from datetime import datetime, timezone
 
 from app.extensions import db
 
@@ -39,9 +39,16 @@ class User(db.Model):
     email = db.Column(db.String(255), nullable=False)
     name = db.Column(db.String(255), nullable=False)
     avatar_url = db.Column(db.String(512))
-    created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
+    created_at = db.Column(
+        db.DateTime,
+        default=lambda: datetime.now(timezone.utc).replace(tzinfo=None),
+        nullable=False,
+    )
     updated_at = db.Column(
-        db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False
+        db.DateTime,
+        default=lambda: datetime.now(timezone.utc).replace(tzinfo=None),
+        onupdate=lambda: datetime.now(timezone.utc).replace(tzinfo=None),
+        nullable=False,
     )
 
     posts = db.relationship("Post", backref="author", lazy=True)
@@ -108,9 +115,16 @@ class Post(db.Model):
     is_draft = db.Column(db.Boolean, default=True, nullable=False)
     summary_cached = db.Column(db.Text, nullable=True)
     ai_tags_cached = db.Column(db.String(500), nullable=True)
-    created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
+    created_at = db.Column(
+        db.DateTime,
+        default=lambda: datetime.now(timezone.utc).replace(tzinfo=None),
+        nullable=False,
+    )
     updated_at = db.Column(
-        db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False
+        db.DateTime,
+        default=lambda: datetime.now(timezone.utc).replace(tzinfo=None),
+        onupdate=lambda: datetime.now(timezone.utc).replace(tzinfo=None),
+        nullable=False,
     )
 
     tags = db.relationship(
@@ -156,9 +170,16 @@ class SocialPost(db.Model):
     post_id = db.Column(db.Integer, db.ForeignKey("post.id"), nullable=False)
     platform = db.Column(db.String(50), nullable=False)
     content = db.Column(db.Text, nullable=False)
-    created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
+    created_at = db.Column(
+        db.DateTime,
+        default=lambda: datetime.now(timezone.utc).replace(tzinfo=None),
+        nullable=False,
+    )
     updated_at = db.Column(
-        db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False
+        db.DateTime,
+        default=lambda: datetime.now(timezone.utc).replace(tzinfo=None),
+        onupdate=lambda: datetime.now(timezone.utc).replace(tzinfo=None),
+        nullable=False,
     )
 
     post = db.relationship("Post", backref=db.backref("social_posts", lazy=True))
@@ -182,8 +203,14 @@ class RateLimit(db.Model):
     user_id = db.Column(db.Integer, db.ForeignKey("user.id"), nullable=False)
     endpoint = db.Column(db.String(100), nullable=False)
     request_count = db.Column(db.Integer, default=0, nullable=False)
-    window_start = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
-    window_duration = db.Column(db.Integer, default=3600, nullable=False)  # 1 hour default
+    window_start = db.Column(
+        db.DateTime,
+        default=lambda: datetime.now(timezone.utc).replace(tzinfo=None),
+        nullable=False,
+    )
+    window_duration = db.Column(
+        db.Integer, default=3600, nullable=False
+    )  # 1 hour default
 
     # Composite index for efficient lookups
     __table_args__ = (db.Index("idx_user_endpoint", "user_id", "endpoint"),)

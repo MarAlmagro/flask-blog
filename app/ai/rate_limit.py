@@ -3,7 +3,7 @@
 Implements database-backed rate limiting to prevent abuse.
 """
 
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 
 from app.extensions import db
 from app.models import RateLimit
@@ -47,15 +47,17 @@ class AIRateLimiter:
                 user_id=user_id,
                 endpoint=endpoint,
                 request_count=0,
-                window_start=datetime.utcnow(),
+                window_start=datetime.now(timezone.utc).replace(tzinfo=None),
                 window_duration=self.window_duration,
             )
             db.session.add(rate_limit)
             db.session.commit()
 
         # Check if window has expired
-        window_end = rate_limit.window_start + timedelta(seconds=rate_limit.window_duration)
-        now = datetime.utcnow()
+        window_end = rate_limit.window_start + timedelta(
+            seconds=rate_limit.window_duration
+        )
+        now = datetime.now(timezone.utc).replace(tzinfo=None)
 
         if now > window_end:
             # Window expired - reset counter
@@ -106,8 +108,10 @@ class AIRateLimiter:
             return self.max_requests
 
         # Check if window has expired
-        window_end = rate_limit.window_start + timedelta(seconds=rate_limit.window_duration)
-        now = datetime.utcnow()
+        window_end = rate_limit.window_start + timedelta(
+            seconds=rate_limit.window_duration
+        )
+        now = datetime.now(timezone.utc).replace(tzinfo=None)
 
         if now > window_end:
             return self.max_requests

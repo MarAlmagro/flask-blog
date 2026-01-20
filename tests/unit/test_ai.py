@@ -78,7 +78,7 @@ class TestRateLimiting:
     ):  # pylint: disable=unused-argument
         """Test rate limit blocks after max requests."""
         from app.models import RateLimit
-        from datetime import datetime
+        from datetime import datetime, timezone
 
         with client:
             with client.session_transaction() as sess:
@@ -89,7 +89,7 @@ class TestRateLimiting:
                 user_id=sample_user.id,
                 endpoint="summary",
                 request_count=10,  # MAX_REQUESTS
-                window_start=datetime.utcnow(),
+                window_start=datetime.now(timezone.utc).replace(tzinfo=None),
                 window_duration=3600,
             )
             db.session.add(entry)
