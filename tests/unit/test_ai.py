@@ -26,17 +26,22 @@ class TestRateLimiting:
 
     def test_rate_limit_counter_starts_at_zero(self, client, sample_user):
         """Test rate limit counter starts at zero."""
+        from flask_login import login_user
+
         with client:
             with client.session_transaction() as sess:
                 sess["_user_id"] = str(sample_user.id)
 
             with client.application.test_request_context():
-                assert check_rate_limit() is True
+                login_user(sample_user)
+                assert check_rate_limit("summary") is True
 
     def test_rate_limit_increments_on_request(
         self, client, db, sample_post, sample_user
     ):  # pylint: disable=unused-argument
         """Test rate limit increments on each request."""
+        from app.models import RateLimit
+
         with client:
             with client.session_transaction() as sess:
                 sess["_user_id"] = str(sample_user.id)
@@ -48,8 +53,12 @@ class TestRateLimiting:
                     json={"post_id": sample_post.id},
                 )
 
-                with client.session_transaction() as sess:
-                    assert sess.get("ai_request_count", 0) == 1
+                # Check database entry
+                entry = RateLimit.query.filter_by(
+                    user_id=sample_user.id, endpoint="summary"
+                ).first()
+                assert entry is not None
+                assert entry.request_count == 1
 
                 # Second request
                 sample_post.summary_cached = None
@@ -60,17 +69,31 @@ class TestRateLimiting:
                     json={"post_id": sample_post.id},
                 )
 
-                with client.session_transaction() as sess:
-                    assert sess.get("ai_request_count", 0) == 2
+                # Check updated count
+                db.session.refresh(entry)
+                assert entry.request_count == 2
 
     def test_rate_limit_blocks_after_max_requests(
-        self, client, sample_post, sample_user
+        self, client, db, sample_post, sample_user
     ):  # pylint: disable=unused-argument
         """Test rate limit blocks after max requests."""
+        from app.models import RateLimit
+        from datetime import datetime
+
         with client:
             with client.session_transaction() as sess:
                 sess["_user_id"] = str(sample_user.id)
-                sess["ai_request_count"] = 10  # MAX_REQUESTS_PER_SESSION
+
+            # Create rate limit entry at max
+            entry = RateLimit(
+                user_id=sample_user.id,
+                endpoint="summary",
+                request_count=10,  # MAX_REQUESTS
+                window_start=datetime.utcnow(),
+                window_duration=3600,
+            )
+            db.session.add(entry)
+            db.session.commit()
 
             response = client.post(
                 "/ai/summary",
@@ -80,9 +103,7 @@ class TestRateLimiting:
             assert response.status_code == 429
             assert b"Rate limit exceeded" in response.data
 
-    def test_rate_limit_is_per_session(
-        self, client, sample_post, sample_user
-    ):  # pylint: disable=unused-argument
+    def test_rate_limit_is_per_session(self, client, sample_post, sample_user):  # pylint: disable=unused-argument
         """Test rate limit is per-session."""
         # First session
         with client:
@@ -141,7 +162,9 @@ class TestSummaryEndpoint:
             assert response.status_code == 404
             assert b"Post not found" in response.data
 
-    def test_summary_requires_post_ownership(self, client, db, sample_user, sample_user_2):
+    def test_summary_requires_post_ownership(
+        self, client, db, sample_user, sample_user_2
+    ):
         """Test summary requires post ownership."""
         # Create post for user 1
         from app.models import Post  # pylint: disable=import-outside-toplevel
@@ -313,7 +336,9 @@ class TestTagsEndpoint:
                 db.session.refresh(sample_post)
                 assert sample_post.ai_tags_cached == "python, flask, web"
 
-    def test_tags_returns_cached_suggestions(self, client, db, sample_post, sample_user):
+    def test_tags_returns_cached_suggestions(
+        self, client, db, sample_post, sample_user
+    ):
         """Test tags returns cached suggestions."""
         sample_post.ai_tags_cached = "cached, tags"
         db.session.commit()
@@ -387,9 +412,7 @@ class TestLinkedInEndpoint:
 
             assert response.status_code == 403
 
-    def test_linkedin_generates_content(
-        self, client, sample_post, sample_user
-    ):  # pylint: disable=unused-argument
+    def test_linkedin_generates_content(self, client, sample_post, sample_user):  # pylint: disable=unused-argument
         """Test linkedin generates content."""
         with client:
             with client.session_transaction() as sess:
@@ -405,9 +428,7 @@ class TestLinkedInEndpoint:
                 data = response.get_json()
                 assert data["linkedin"] == "LinkedIn formatted post"
 
-    def test_linkedin_saves_as_social_post(
-        self, client, sample_post, sample_user
-    ):  # pylint: disable=unused-argument
+    def test_linkedin_saves_as_social_post(self, client, sample_post, sample_user):  # pylint: disable=unused-argument
         """Test linkedin saves as SocialPost."""
         with client:
             with client.session_transaction() as sess:
@@ -441,9 +462,7 @@ class TestLinkedInEndpoint:
             with client.session_transaction() as sess:
                 sess["_user_id"] = str(sample_user.id)
 
-            with patch(
-                "app.ai.routes.call_ai_provider", return_value="New content"
-            ):
+            with patch("app.ai.routes.call_ai_provider", return_value="New content"):
                 client.post("/ai/linkedin", json={"post_id": sample_post.id})
 
                 # Verify same record was updated
@@ -511,9 +530,7 @@ class TestTwitterEndpoint:
 
             assert response.status_code == 403
 
-    def test_twitter_generates_thread(
-        self, client, sample_post, sample_user
-    ):  # pylint: disable=unused-argument
+    def test_twitter_generates_thread(self, client, sample_post, sample_user):  # pylint: disable=unused-argument
         """Test twitter generates thread."""
         with client:
             with client.session_transaction() as sess:
@@ -529,9 +546,7 @@ class TestTwitterEndpoint:
                 data = response.get_json()
                 assert "1/ First tweet" in data["twitter"]
 
-    def test_twitter_saves_as_social_post(
-        self, client, sample_post, sample_user
-    ):  # pylint: disable=unused-argument
+    def test_twitter_saves_as_social_post(self, client, sample_post, sample_user):  # pylint: disable=unused-argument
         """Test twitter saves as SocialPost."""
         with client:
             with client.session_transaction() as sess:
@@ -564,9 +579,7 @@ class TestTwitterEndpoint:
             with client.session_transaction() as sess:
                 sess["_user_id"] = str(sample_user.id)
 
-            with patch(
-                "app.ai.routes.call_ai_provider", return_value="New thread"
-            ):
+            with patch("app.ai.routes.call_ai_provider", return_value="New thread"):
                 client.post("/ai/twitter", json={"post_id": sample_post.id})
 
                 social_post = SocialPost.query.get(existing_id)
@@ -609,6 +622,7 @@ class TestAIProviderHelpers:
     def test_call_openai_handles_api_errors(self):
         """Test call_openai handles API errors."""
         from openai import APIError  # pylint: disable=import-outside-toplevel
+        from app.ai.exceptions import AIProviderError  # pylint: disable=import-outside-toplevel
 
         with patch.dict("os.environ", {"OPENAI_API_KEY": "test-key"}):
             with patch("app.ai.routes.OpenAI") as mock_openai_class:
@@ -620,8 +634,9 @@ class TestAIProviderHelpers:
                 )
                 mock_openai_class.return_value = mock_client
 
-                result = call_openai("test prompt")
-                assert result is None
+                with pytest.raises(AIProviderError) as exc_info:
+                    call_openai("test prompt")
+                assert "OpenAI API error" in str(exc_info.value)
 
     def test_call_gemini_with_valid_key(self):
         """Test call_gemini with valid API key (mocked)."""
@@ -648,18 +663,20 @@ class TestAIProviderHelpers:
     def test_call_gemini_handles_api_errors(self):
         """Test call_gemini handles API errors."""
         from google.api_core import exceptions  # pylint: disable=import-outside-toplevel
+        from app.ai.exceptions import AIProviderError  # pylint: disable=import-outside-toplevel
 
         with patch.dict("os.environ", {"GEMINI_API_KEY": "test-key"}):
             with patch("app.ai.routes.genai.configure"):
                 with patch("app.ai.routes.genai.GenerativeModel") as mock_model_class:
                     mock_model = MagicMock()
-                    mock_model.generate_content.side_effect = (
-                        exceptions.GoogleAPIError("Error")
+                    mock_model.generate_content.side_effect = exceptions.GoogleAPIError(
+                        "Error"
                     )
                     mock_model_class.return_value = mock_model
 
-                    result = call_gemini("test prompt")
-                    assert result is None
+                    with pytest.raises(AIProviderError) as exc_info:
+                        call_gemini("test prompt")
+                    assert "Gemini API error" in str(exc_info.value)
 
     def test_call_ai_provider_tries_openai_first(self):
         """Test call_ai_provider tries OpenAI first."""
@@ -679,12 +696,14 @@ class TestAIProviderHelpers:
                 assert result == "Gemini response"
 
     def test_call_ai_provider_returns_error_when_both_fail(self):
-        """Test call_ai_provider returns error when both fail."""
+        """Test call_ai_provider raises error when both providers have no API keys."""
+        from app.ai.exceptions import MissingAPIKeyError  # pylint: disable=import-outside-toplevel
+
         with patch("app.ai.routes.call_openai", return_value=None):
             with patch("app.ai.routes.call_gemini", return_value=None):
-                result = call_ai_provider("test prompt")
-
-                assert "unavailable" in result.lower()
+                with pytest.raises(MissingAPIKeyError) as exc_info:
+                    call_ai_provider("test prompt")
+                assert "No AI API keys configured" in str(exc_info.value)
 
 
 @pytest.mark.unit
