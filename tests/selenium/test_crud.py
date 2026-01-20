@@ -18,12 +18,18 @@ def test_create_post_requires_fields(selenium_driver, base_url, test_email):
     driver = selenium_driver
     driver.get(f"{base_url}/auth/callback/google?test_user={test_email}")
 
-    # Wait until the welcome page is visible (user with no posts)
-    # WebDriverWait(driver, 5).until(EC.url_to_be(f"{base_url}/"))
+    # Wait for redirect after login
+    WebDriverWait(driver, 10).until(EC.url_contains("/posts"))
 
     driver.get(f"{base_url}/posts/new")
+
+    # Wait for form to load
+    submit_button = WebDriverWait(driver, 10).until(
+        EC.presence_of_element_located((By.CSS_SELECTOR, "button[type='submit']"))
+    )
+
     # Submit with no data, expect validation error
-    driver.find_element(By.CSS_SELECTOR, "button[type='submit']").click()
+    submit_button.click()
     assert "required" in driver.page_source or "Title is required" in driver.page_source
     # Submit with title only, expect body required error
     driver.find_element(By.NAME, "title").send_keys("T")
@@ -40,12 +46,20 @@ def test_create_draft_post_and_publish(selenium_driver, base_url, test_email):
     # Login stub
     driver.get(f"{base_url}/auth/callback/google?test_user={test_email}")
 
+    # Wait for redirect after login
+    WebDriverWait(driver, 10).until(EC.url_contains("/posts"))
+
     # Go to new post
     driver.get(f"{base_url}/posts/new")
 
+    # Wait for form to load
+    WebDriverWait(driver, 10).until(
+        EC.presence_of_element_located((By.NAME, "title"))
+    )
+
     # Fill form
     driver.find_element(By.NAME, "title").send_keys("Draft Post")
-    driver.find_element(By.NAME, "body").send_keys("Draft content")  # FIX
+    driver.find_element(By.NAME, "body").send_keys("Draft content")
     draft_toggle = driver.find_element(By.NAME, "is_draft")
 
     if not draft_toggle.is_selected():
@@ -75,7 +89,17 @@ def test_edit_post_regenerates_html(selenium_driver, base_url, test_email):
 
     driver = selenium_driver
     driver.get(f"{base_url}/auth/callback/google?test_user={test_email}")
+
+    # Wait for redirect after login
+    WebDriverWait(driver, 10).until(EC.url_contains("/posts"))
+
     driver.get(f"{base_url}/posts/new")
+
+    # Wait for form to load
+    WebDriverWait(driver, 10).until(
+        EC.presence_of_element_located((By.NAME, "title"))
+    )
+
     driver.find_element(By.NAME, "title").send_keys("Edit HTML Test")
     driver.find_element(By.NAME, "body").send_keys("before edit")
     driver.find_element(By.CSS_SELECTOR, "button[type='submit']").click()
@@ -97,7 +121,17 @@ def test_edit_post_html_unchanged_on_no_change(selenium_driver, base_url, test_e
 
     driver = selenium_driver
     driver.get(f"{base_url}/auth/callback/google?test_user={test_email}")
+
+    # Wait for redirect after login
+    WebDriverWait(driver, 10).until(EC.url_contains("/posts"))
+
     driver.get(f"{base_url}/posts/new")
+
+    # Wait for form to load
+    WebDriverWait(driver, 10).until(
+        EC.presence_of_element_located((By.NAME, "title"))
+    )
+
     driver.find_element(By.NAME, "title").send_keys("Edit No Change Test")
     driver.find_element(By.NAME, "body").send_keys("should not change")
     driver.find_element(By.CSS_SELECTOR, "button[type='submit']").click()
@@ -118,8 +152,17 @@ def test_delete_post_removes_post(selenium_driver, base_url, test_email):
     # Login as test user
     driver.get(f"{base_url}/auth/callback/google?test_user={test_email}")
 
+    # Wait for redirect after login
+    WebDriverWait(driver, 10).until(EC.url_contains("/posts"))
+
     # Create a new post
     driver.get(f"{base_url}/posts/new")
+
+    # Wait for form to load
+    WebDriverWait(driver, 10).until(
+        EC.presence_of_element_located((By.NAME, "title"))
+    )
+
     driver.find_element(By.NAME, "title").send_keys("Delete Me")
     driver.find_element(By.NAME, "body").send_keys("Remove this post")
     driver.find_element(By.CSS_SELECTOR, "button[type='submit']").click()

@@ -42,8 +42,16 @@ def test_post_with_valid_csrf_accepted(selenium_driver, base_url, test_email):
     """Should accept POST requests with a valid CSRF token."""
     driver = selenium_driver
     driver.get(f"{base_url}/auth/callback/google?test_user={test_email}")
+
+    # Wait for redirect after login
+    WebDriverWait(driver, 10).until(EC.url_contains("/posts"))
+
     driver.get(f"{base_url}/posts/new")
-    title = driver.find_element(By.NAME, "title")
+
+    # Wait for form to load
+    title = WebDriverWait(driver, 10).until(
+        EC.presence_of_element_located((By.NAME, "title"))
+    )
     body = driver.find_element(By.NAME, "body")
     title.send_keys("CSRF OK")
     body.send_keys("CSRF works!")

@@ -38,8 +38,16 @@ def test_markdown_saves_to_html(selenium_driver, base_url, test_email):
     """Should convert markdown to HTML on save."""
     driver = selenium_driver
     driver.get(f"{base_url}/auth/callback/google?test_user={test_email}")
+
+    # Wait for redirect after login
+    WebDriverWait(driver, 10).until(EC.url_contains("/posts"))
+
     driver.get(f"{base_url}/posts/new")
-    title = driver.find_element(By.NAME, "title")
+
+    # Wait for form to load
+    title = WebDriverWait(driver, 10).until(
+        EC.presence_of_element_located((By.NAME, "title"))
+    )
     textarea = driver.find_element(By.NAME, "body")
     title.send_keys("MD HTML Test")
     # Use actual markdown syntax instead of HTML
@@ -63,8 +71,16 @@ def test_markdown_code_blocks_render(selenium_driver, base_url, test_email):
     """Should properly render markdown code blocks as HTML."""
     driver = selenium_driver
     driver.get(f"{base_url}/auth/callback/google?test_user={test_email}")
+
+    # Wait for redirect after login
+    WebDriverWait(driver, 10).until(EC.url_contains("/posts"))
+
     driver.get(f"{base_url}/posts/new")
-    title = driver.find_element(By.NAME, "title")
+
+    # Wait for form to load
+    title = WebDriverWait(driver, 10).until(
+        EC.presence_of_element_located((By.NAME, "title"))
+    )
     textarea = driver.find_element(By.NAME, "body")
     title.send_keys("MD Code Test")
     textarea.send_keys("```python\nprint('hi')\n```")

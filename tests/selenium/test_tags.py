@@ -16,6 +16,10 @@ def test_tags_parsing_and_trimming(selenium_driver, base_url, test_email):
     """Should parse, trim, and de-duplicate tags from user input."""
     driver = selenium_driver
     driver.get(f"{base_url}/auth/callback/google?test_user={test_email}")
+
+    # Wait for redirect after login
+    WebDriverWait(driver, 10).until(EC.url_contains("/posts"))
+
     driver.get(f"{base_url}/posts/new")
 
     # Wait for form to be fully loaded
@@ -29,9 +33,9 @@ def test_tags_parsing_and_trimming(selenium_driver, base_url, test_email):
     tags_field.send_keys("  test1 , test2,test2 ,   test3 ")
     driver.find_element(By.CSS_SELECTOR, "button[type='submit']").click()
 
-    # Wait for redirect to post view page
+    # Wait for redirect to post view page (not /posts/new)
     WebDriverWait(driver, 15).until(
-        EC.url_contains("/posts/")
+        lambda d: "/posts/" in d.current_url and not d.current_url.endswith("/posts/new")
     )
 
     # Wait for post content to be visible

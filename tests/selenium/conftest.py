@@ -112,6 +112,9 @@ def sample_user(db, app):  # pylint: disable=redefined-outer-name
         new_user = add_user(db, TEST_USER_1_DATA)
         user_email = new_user.email
         user_id = new_user.id
+        # Ensure the commit is fully written to disk for SQLite
+        db.session.commit()
+        db.session.flush()
         # Return proxy object (detached from session)
         return UserProxy(user_email, user_id)
 
