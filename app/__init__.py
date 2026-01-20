@@ -4,14 +4,12 @@ Creates and configures the Flask application instance.
 """
 
 import logging
-import os
 from logging.handlers import RotatingFileHandler
-from pathlib import Path
 
 from flask import Flask, render_template, request
 from dotenv import load_dotenv
 from app.config import Config
-from app.extensions import csrf, db, login_manager, migrate, oauth
+from app.extensions import cors, csrf, db, login_manager, migrate, oauth, swagger
 from app.models import User
 
 # Register blueprints
@@ -35,12 +33,14 @@ def _configure_logging(app):
     """
     if not app.debug and not app.testing:
         # Create logs directory if it doesn't exist
-        logs_dir = Path(__file__).parent.parent / "logs"
+        logs_dir = app.config.get("LOG_DIR")
         logs_dir.mkdir(exist_ok=True)
 
         # Configure rotating file handler
         file_handler = RotatingFileHandler(
-            logs_dir / "flask-blog.log", maxBytes=10240000, backupCount=10
+            logs_dir / app.config.get("LOG_FILE"),
+            maxBytes=app.config.get("LOG_MAX_BYTES"),
+            backupCount=app.config.get("LOG_BACKUP_COUNT"),
         )
         file_handler.setFormatter(
             logging.Formatter(
@@ -75,6 +75,14 @@ def create_app(config_class=Config):
     login_manager.init_app(app)
     oauth.init_app(app)
     csrf.init_app(app)
+    cors.init_app(
+        app,
+        origins=app.config.get("CORS_ORIGINS"),
+        supports_credentials=app.config.get("CORS_SUPPORTS_CREDENTIALS"),
+        allow_headers=app.config.get("CORS_ALLOW_HEADERS"),
+        methods=app.config.get("CORS_METHODS"),
+    )
+    swagger.init_app(app)
 
     # Configure OAuth
     if app.config.get("GOOGLE_CLIENT_ID") and app.config.get("GOOGLE_CLIENT_SECRET"):
