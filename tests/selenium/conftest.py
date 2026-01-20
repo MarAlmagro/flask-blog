@@ -16,6 +16,7 @@ def app():
     """Create and configure selenium test application instance.
 
     Session-scoped to work with pytest-flask's live_server fixture.
+    Creates database schema at session start and drops at session end.
 
     Returns:
         Flask: Configured selenium test application
@@ -23,15 +24,22 @@ def app():
     test_app = create_app(SeleniumTestConfig)
 
     with test_app.app_context():
+        # Drop all tables if they exist and recreate (clean slate)
+        _db.drop_all()
         _db.create_all()
         yield test_app
+        # Clean up at session end
         _db.session.remove()
         _db.drop_all()
 
 
-@pytest.fixture
+@pytest.fixture(autouse=True)
 def db(app):  # pylint: disable=redefined-outer-name
-    """Create clean database for each test.
+    """Provide clean database for each test by truncating tables.
+
+    This fixture runs automatically before each test (autouse=True).
+    It truncates all tables to ensure test isolation while keeping
+    the schema intact.
 
     Args:
         app: Test application fixture
@@ -40,6 +48,27 @@ def db(app):  # pylint: disable=redefined-outer-name
         SQLAlchemy: Database instance
     """
     with app.app_context():
+        # Truncate all tables before each test
+        from app.models import User, Post, Tag  # pylint: disable=import-outside-toplevel
+
+        # Get the association table
+        from app.models import post_tags  # pylint: disable=import-outside-toplevel
+
+        # Disable foreign key constraints temporarily (for SQLite)
+        _db.session.execute(_db.text("PRAGMA foreign_keys = OFF"))
+
+        # Truncate tables in reverse dependency order
+        _db.session.execute(post_tags.delete())
+        Post.query.delete()
+        Tag.query.delete()
+        User.query.delete()
+
+        _db.session.commit()
+
+        # Re-enable foreign key constraints
+        _db.session.execute(_db.text("PRAGMA foreign_keys = ON"))
+        _db.session.commit()
+
         yield _db
 
 
@@ -58,42 +87,29 @@ def client(app):  # pylint: disable=redefined-outer-name
 
 @pytest.fixture
 def sample_user(db, app):  # pylint: disable=redefined-outer-name
-    """Create or get sample user for testing.
+    """Create sample user for testing.
+
+    Database is truncated before each test, so we always create a fresh user.
 
     Args:
-        db: Database fixture
+        db: Database fixture (auto-truncates before test)
         app: Application fixture
 
     Returns:
-        User: Sample user instance (detached - use email property only)
+        UserProxy: Proxy object with user email and id (session-independent)
     """
-    from app.models import User  # pylint: disable=import-outside-toplevel
+    class UserProxy:
+        """Proxy object that holds user data without session binding."""
+        def __init__(self, email, user_id):
+            self.email = email
+            self.id = user_id
 
     with app.app_context():
-        # Check if user already exists
-        existing_user = User.query.filter_by(email=TEST_USER_1_DATA['email']).first()
-        if existing_user:
-            # Store email before session closes
-            user_email = existing_user.email
-            user_id = existing_user.id
-            # Return a simple namespace object with the email
-            class UserProxy:
-                """Proxy object that holds user data without session binding."""
-                def __init__(self, email, user_id):
-                    self.email = email
-                    self.id = user_id
-            return UserProxy(user_email, user_id)
-
-        # Create new user if doesn't exist
+        # Database is clean, create new user
         new_user = add_user(db, TEST_USER_1_DATA)
         user_email = new_user.email
         user_id = new_user.id
-        # Return proxy object
-        class UserProxy:
-            """Proxy object that holds user data without session binding."""
-            def __init__(self, email, user_id):
-                self.email = email
-                self.id = user_id
+        # Return proxy object (detached from session)
         return UserProxy(user_email, user_id)
 
 

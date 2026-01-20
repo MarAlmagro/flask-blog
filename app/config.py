@@ -69,3 +69,9 @@ class SeleniumTestConfig(Config):
     # Mock OAuth credentials for testing
     GOOGLE_CLIENT_ID = "test-client-id"
     GOOGLE_CLIENT_SECRET = "test-client-secret"
+
+
+class SeleniumCSRFTestConfig(SeleniumTestConfig):
+    """Selenium Test configuration with CSRF enabled for CSRF-specific tests."""
+
+    WTF_CSRF_ENABLED = True
