@@ -97,10 +97,8 @@ class ProductionConfig(Config):
         "max_overflow": 20,  # Allow up to 20 overflow connections
     }
 
-    # Security - require SECRET_KEY to be set
+    # Security - SECRET_KEY must be set via environment variable
     SECRET_KEY = os.environ.get("SECRET_KEY")
-    if not SECRET_KEY:
-        raise ValueError("SECRET_KEY environment variable must be set in production")
 
     # Session configuration
     SESSION_COOKIE_SECURE = True  # HTTPS only
@@ -113,6 +111,14 @@ class ProductionConfig(Config):
 
     # Additional security headers
     PREFERRED_URL_SCHEME = "https"
+
+    def __init__(self):
+        """Validate required production settings."""
+        super().__init__()
+        if not self.SECRET_KEY:
+            raise ValueError(
+                "SECRET_KEY environment variable must be set in production"
+            )
 
 
 class UnitTestConfig(Config):
