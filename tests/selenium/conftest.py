@@ -57,16 +57,44 @@ def client(app):  # pylint: disable=redefined-outer-name
 
 
 @pytest.fixture
-def sample_user(db):  # pylint: disable=redefined-outer-name
-    """Create sample user for testing.
+def sample_user(db, app):  # pylint: disable=redefined-outer-name
+    """Create or get sample user for testing.
 
     Args:
         db: Database fixture
+        app: Application fixture
 
     Returns:
-        User: Sample user instance
+        User: Sample user instance (detached - use email property only)
     """
-    return add_user(db, TEST_USER_1_DATA)
+    from app.models import User  # pylint: disable=import-outside-toplevel
+
+    with app.app_context():
+        # Check if user already exists
+        existing_user = User.query.filter_by(email=TEST_USER_1_DATA['email']).first()
+        if existing_user:
+            # Store email before session closes
+            user_email = existing_user.email
+            user_id = existing_user.id
+            # Return a simple namespace object with the email
+            class UserProxy:
+                """Proxy object that holds user data without session binding."""
+                def __init__(self, email, user_id):
+                    self.email = email
+                    self.id = user_id
+            return UserProxy(user_email, user_id)
+
+        # Create new user if doesn't exist
+        new_user = add_user(db, TEST_USER_1_DATA)
+        user_email = new_user.email
+        user_id = new_user.id
+        # Return proxy object
+        class UserProxy:
+            """Proxy object that holds user data without session binding."""
+            def __init__(self, email, user_id):
+                self.email = email
+                self.id = user_id
+        return UserProxy(user_email, user_id)
 
 
 @pytest.fixture()

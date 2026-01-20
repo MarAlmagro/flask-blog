@@ -19,11 +19,12 @@ def test_login_bypass(selenium_driver, base_url, test_email):
     # Trigger bypass login
     driver.get(f"{base_url}/auth/callback/google?test_user={test_email}")
 
-    # Wait until the welcome page is visible (user with no posts)
-    WebDriverWait(driver, 5).until(EC.url_to_be(f"{base_url}/"))
+    # Wait until redirected to posts list page
+    WebDriverWait(driver, 5).until(EC.url_to_be(f"{base_url}/posts/"))
 
-    # Validate the page content indicates successful login
-    assert "Welcome" in driver.page_source
+    # Validate the page content shows the posts page
+    assert "My Posts" in driver.page_source
+    assert "No posts yet" in driver.page_source
 
 
 @pytest.mark.selenium("selenium_driver", "base_url", "test_email")
@@ -33,8 +34,8 @@ def test_logout_clears_session(selenium_driver, base_url, test_email):
 
     # 1. Login via bypass
     driver.get(f"{base_url}/auth/callback/google?test_user={test_email}")
-    # Wait until the welcome page is visible (user with no posts)
-    WebDriverWait(driver, 5).until(EC.url_to_be(f"{base_url}/"))
+    # Wait until redirected to posts list page
+    WebDriverWait(driver, 5).until(EC.url_to_be(f"{base_url}/posts/"))
 
     # 2. Logout
     driver.get(f"{base_url}/auth/logout")
