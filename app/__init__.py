@@ -3,7 +3,12 @@
 Creates and configures the Flask application instance.
 """
 
-from flask import Flask, render_template
+import logging
+import os
+from logging.handlers import RotatingFileHandler
+from pathlib import Path
+
+from flask import Flask, render_template, request
 from dotenv import load_dotenv
 from app.config import Config
 from app.extensions import csrf, db, login_manager, migrate, oauth
@@ -19,6 +24,36 @@ from app.main import main_bp
 load_dotenv()
 
 
+def _configure_logging(app):
+    """Configure application logging.
+
+    Sets up rotating file handler for production environments
+    and structured logging format.
+
+    Args:
+        app: Flask application instance
+    """
+    if not app.debug and not app.testing:
+        # Create logs directory if it doesn't exist
+        logs_dir = Path(__file__).parent.parent / "logs"
+        logs_dir.mkdir(exist_ok=True)
+
+        # Configure rotating file handler
+        file_handler = RotatingFileHandler(
+            logs_dir / "flask-blog.log", maxBytes=10240000, backupCount=10
+        )
+        file_handler.setFormatter(
+            logging.Formatter(
+                "%(asctime)s %(levelname)s: %(message)s [in %(pathname)s:%(lineno)d]"
+            )
+        )
+        file_handler.setLevel(logging.INFO)
+        app.logger.addHandler(file_handler)
+
+        app.logger.setLevel(logging.INFO)
+        app.logger.info("Flask-Blog startup")
+
+
 def create_app(config_class=Config):
     """Create and configure Flask application instance.
 
@@ -30,6 +65,9 @@ def create_app(config_class=Config):
     """
     app = Flask(__name__)
     app.config.from_object(config_class)
+
+    # Configure logging
+    _configure_logging(app)
 
     # Initialize extensions
     db.init_app(app)
@@ -73,6 +111,38 @@ def create_app(config_class=Config):
 
     # Exempt AI blueprint from CSRF (JSON API with session auth)
     csrf.exempt(ai_bp)
+
+    # Register request/response logging
+    @app.before_request
+    def log_request_info():
+        """Log incoming request details."""
+        if not app.debug:
+            app.logger.info(
+                "Request: %s %s | IP: %s | User-Agent: %s",
+                request.method,
+                request.path,
+                request.remote_addr,
+                request.headers.get("User-Agent", "Unknown"),
+            )
+
+    @app.after_request
+    def log_response_info(response):
+        """Log response status.
+
+        Args:
+            response: Flask response object
+
+        Returns:
+            Flask response object
+        """
+        if not app.debug:
+            app.logger.info(
+                "Response: %s %s | Status: %s",
+                request.method,
+                request.path,
+                response.status_code,
+            )
+        return response
 
     # Register error handlers
     @app.errorhandler(404)
