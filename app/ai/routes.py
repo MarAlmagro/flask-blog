@@ -13,6 +13,7 @@ from google.api_core import exceptions as google_api_exceptions
 from openai import APIConnectionError, APIError, OpenAI, RateLimitError
 
 from app.ai import ai_bp
+from app.ai.exceptions import MissingAPIKeyError, RateLimitExceededError, AIProviderError
 from app.extensions import db
 from app.models import Post, SocialPost
 
@@ -30,9 +31,14 @@ def check_rate_limit():
 
     Returns:
         bool: True if within limit, False if exceeded
+
+    Raises:
+        RateLimitExceededError: If rate limit is exceeded
     """
     count = session.get(RATE_LIMIT_KEY, 0)
-    return count < MAX_REQUESTS_PER_SESSION
+    if count >= MAX_REQUESTS_PER_SESSION:
+        raise RateLimitExceededError(RATE_LIMIT_MESSAGE)
+    return True
 
 
 def increment_rate_limit():
@@ -123,7 +129,10 @@ def call_openai(prompt):
         prompt: Prompt text
 
     Returns:
-        str: Generated text or None if error
+        str: Generated text or None if API key not configured
+
+    Raises:
+        AIProviderError: If API call fails
     """
     api_key = os.environ.get("OPENAI_API_KEY")
     if not api_key:
@@ -137,17 +146,19 @@ def call_openai(prompt):
             max_tokens=500,
             temperature=0.7,
         )
-    except (APIError, APIConnectionError, RateLimitError, TimeoutError):
-        return None
+    except RateLimitError as exc:
+        raise RateLimitExceededError("OpenAI rate limit exceeded") from exc
+    except (APIError, APIConnectionError, TimeoutError) as exc:
+        raise AIProviderError(f"OpenAI API error: {str(exc)}") from exc
 
     if not response.choices:
-        return None
+        raise AIProviderError("OpenAI returned no choices")
 
     first_choice = response.choices[0]
     message = getattr(first_choice, "message", None)
     content = getattr(message, "content", None)
     if not content:
-        return None
+        raise AIProviderError("OpenAI returned empty content")
     return content.strip()
 
 
@@ -158,7 +169,10 @@ def call_gemini(prompt):
         prompt: Prompt text
 
     Returns:
-        str: Generated text or None if error
+        str: Generated text or None if API key not configured
+
+    Raises:
+        AIProviderError: If API call fails
     """
     api_key = os.environ.get("GEMINI_API_KEY")
     if not api_key:
@@ -168,12 +182,14 @@ def call_gemini(prompt):
     try:
         model = genai.GenerativeModel("gemini-pro")
         response = model.generate_content(prompt)
-    except (google_api_exceptions.GoogleAPIError, ValueError):
-        return None
+    except google_api_exceptions.GoogleAPIError as exc:
+        raise AIProviderError(f"Gemini API error: {str(exc)}") from exc
+    except ValueError as exc:
+        raise AIProviderError(f"Gemini configuration error: {str(exc)}") from exc
 
     text = getattr(response, "text", None)
     if not text:
-        return None
+        raise AIProviderError("Gemini returned empty content")
     return text.strip()
 
 
@@ -184,18 +200,41 @@ def call_ai_provider(prompt):
         prompt: Prompt text
 
     Returns:
-        str: Generated text or error message
+        str: Generated text
+
+    Raises:
+        MissingAPIKeyError: If no API keys are configured
+        AIProviderError: If all providers fail
     """
     # Try OpenAI first, then Gemini
-    result = call_openai(prompt)
-    if result:
-        return result
+    openai_error = None
+    gemini_error = None
 
-    result = call_gemini(prompt)
-    if result:
-        return result
+    try:
+        result = call_openai(prompt)
+        if result:
+            return result
+    except AIProviderError as exc:
+        openai_error = exc
 
-    return "AI service unavailable. Please check API keys."
+    try:
+        result = call_gemini(prompt)
+        if result:
+            return result
+    except AIProviderError as exc:
+        gemini_error = exc
+
+    # If both returned None, no API keys configured
+    if openai_error is None and gemini_error is None:
+        raise MissingAPIKeyError("No AI API keys configured")
+
+    # If we got here, both providers failed with errors
+    error_msg = "All AI providers failed."
+    if openai_error:
+        error_msg += f" OpenAI: {str(openai_error)}"
+    if gemini_error:
+        error_msg += f" Gemini: {str(gemini_error)}"
+    raise AIProviderError(error_msg)
 
 
 @ai_bp.route("/summary", methods=["POST"])
@@ -209,8 +248,10 @@ def summary():
     Returns:
         JSON: Summary text or error message
     """
-    if not check_rate_limit():
-        return jsonify({"error": RATE_LIMIT_MESSAGE}), 429
+    try:
+        check_rate_limit()
+    except RateLimitExceededError:
+        return jsonify({"error": "Rate limit exceeded. Please try again later."}), 429
 
     post_id = request.json.get("post_id")
     if not post_id:
@@ -229,8 +270,15 @@ def summary():
         return jsonify({"summary": post.summary_cached, "cached": True})
 
     # Generate new summary
-    prompt = build_summary_prompt(post)
-    result = call_ai_provider(prompt)
+    try:
+        prompt = build_summary_prompt(post)
+        result = call_ai_provider(prompt)
+    except MissingAPIKeyError:
+        return jsonify({"error": "AI service not configured. Please contact administrator."}), 503
+    except RateLimitExceededError:
+        return jsonify({"error": "AI provider rate limit exceeded. Please try again later."}), 429
+    except AIProviderError as exc:
+        return jsonify({"error": f"AI service error: {str(exc)}"}), 500
 
     # Cache the result
     post.summary_cached = result
@@ -252,8 +300,10 @@ def tags():
     Returns:
         JSON: Comma-separated tags or error message
     """
-    if not check_rate_limit():
-        return jsonify({"error": RATE_LIMIT_MESSAGE}), 429
+    try:
+        check_rate_limit()
+    except RateLimitExceededError:
+        return jsonify({"error": "Rate limit exceeded. Please try again later."}), 429
 
     post_id = request.json.get("post_id")
     if not post_id:
@@ -272,8 +322,15 @@ def tags():
         return jsonify({"tags": post.ai_tags_cached, "cached": True})
 
     # Generate new tags
-    prompt = build_tags_prompt(post)
-    result = call_ai_provider(prompt)
+    try:
+        prompt = build_tags_prompt(post)
+        result = call_ai_provider(prompt)
+    except MissingAPIKeyError:
+        return jsonify({"error": "AI service not configured. Please contact administrator."}), 503
+    except RateLimitExceededError:
+        return jsonify({"error": "AI provider rate limit exceeded. Please try again later."}), 429
+    except AIProviderError as exc:
+        return jsonify({"error": f"AI service error: {str(exc)}"}), 500
 
     # Cache the result
     post.ai_tags_cached = result
@@ -295,8 +352,10 @@ def linkedin():
     Returns:
         JSON: LinkedIn-formatted text or error message
     """
-    if not check_rate_limit():
-        return jsonify({"error": RATE_LIMIT_MESSAGE}), 429
+    try:
+        check_rate_limit()
+    except RateLimitExceededError:
+        return jsonify({"error": "Rate limit exceeded. Please try again later."}), 429
 
     post_id = request.json.get("post_id")
     if not post_id:
@@ -310,8 +369,15 @@ def linkedin():
     if post.user_id != current_user.id:
         return jsonify({"error": ACCESS_DENIED_MESSAGE}), 403
 
-    prompt = build_linkedin_prompt(post)
-    result = call_ai_provider(prompt)
+    try:
+        prompt = build_linkedin_prompt(post)
+        result = call_ai_provider(prompt)
+    except MissingAPIKeyError:
+        return jsonify({"error": "AI service not configured. Please contact administrator."}), 503
+    except RateLimitExceededError:
+        return jsonify({"error": "AI provider rate limit exceeded. Please try again later."}), 429
+    except AIProviderError as exc:
+        return jsonify({"error": f"AI service error: {str(exc)}"}), 500
 
     increment_rate_limit()
 
@@ -340,8 +406,10 @@ def twitter():
     Returns:
         JSON: Twitter thread text or error message
     """
-    if not check_rate_limit():
-        return jsonify({"error": RATE_LIMIT_MESSAGE}), 429
+    try:
+        check_rate_limit()
+    except RateLimitExceededError:
+        return jsonify({"error": "Rate limit exceeded. Please try again later."}), 429
 
     post_id = request.json.get("post_id")
     if not post_id:
@@ -355,8 +423,15 @@ def twitter():
     if post.user_id != current_user.id:
         return jsonify({"error": ACCESS_DENIED_MESSAGE}), 403
 
-    prompt = build_twitter_prompt(post)
-    result = call_ai_provider(prompt)
+    try:
+        prompt = build_twitter_prompt(post)
+        result = call_ai_provider(prompt)
+    except MissingAPIKeyError:
+        return jsonify({"error": "AI service not configured. Please contact administrator."}), 503
+    except RateLimitExceededError:
+        return jsonify({"error": "AI provider rate limit exceeded. Please try again later."}), 429
+    except AIProviderError as exc:
+        return jsonify({"error": f"AI service error: {str(exc)}"}), 500
 
     increment_rate_limit()
 
