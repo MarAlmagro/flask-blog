@@ -43,7 +43,41 @@ class DevelopmentConfig(Config):
 
 
 class ProductionConfig(Config):
-    """Production environment configuration."""
+    """Production environment configuration.
+
+    Uses PostgreSQL/MySQL for production database.
+    Requires DATABASE_URL environment variable.
+    """
+
+    # Database configuration
+    # Format: postgresql://user:password@host:port/database
+    # or mysql://user:password@host:port/database
+    SQLALCHEMY_DATABASE_URI = os.environ.get("DATABASE_URL")
+
+    # Connection pool settings for production
+    SQLALCHEMY_ENGINE_OPTIONS = {
+        "pool_pre_ping": True,  # Verify connections before using
+        "pool_recycle": 300,  # Recycle connections every 5 minutes
+        "pool_size": 10,  # Connection pool size
+        "max_overflow": 20,  # Allow up to 20 overflow connections
+    }
+
+    # Security - require SECRET_KEY to be set
+    SECRET_KEY = os.environ.get("SECRET_KEY")
+    if not SECRET_KEY:
+        raise ValueError("SECRET_KEY environment variable must be set in production")
+
+    # Session configuration
+    SESSION_COOKIE_SECURE = True  # HTTPS only
+    SESSION_COOKIE_HTTPONLY = True  # JavaScript cannot access
+    SESSION_COOKIE_SAMESITE = "Lax"  # CSRF protection
+
+    # CSRF protection
+    WTF_CSRF_TIME_LIMIT = None  # No time limit on CSRF tokens
+    WTF_CSRF_SSL_STRICT = True  # Require HTTPS for CSRF
+
+    # Additional security headers
+    PREFERRED_URL_SCHEME = "https"
 
 
 class UnitTestConfig(Config):
