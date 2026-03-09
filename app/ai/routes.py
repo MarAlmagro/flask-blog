@@ -302,7 +302,7 @@ def summary():
     if not post_id:
         return jsonify({"error": POST_ID_REQUIRED_MESSAGE}), 400
 
-    post = Post.query.get(post_id)
+    post = db.session.get(Post, post_id)
     if not post:
         return jsonify({"error": POST_NOT_FOUND_MESSAGE}), 404
 
@@ -392,7 +392,7 @@ def tags():
     if not post_id:
         return jsonify({"error": POST_ID_REQUIRED_MESSAGE}), 400
 
-    post = Post.query.get(post_id)
+    post = db.session.get(Post, post_id)
     if not post:
         return jsonify({"error": POST_NOT_FOUND_MESSAGE}), 404
 
@@ -479,7 +479,7 @@ def linkedin():
     if not post_id:
         return jsonify({"error": POST_ID_REQUIRED_MESSAGE}), 400
 
-    post = Post.query.get(post_id)
+    post = db.session.get(Post, post_id)
     if not post:
         return jsonify({"error": POST_NOT_FOUND_MESSAGE}), 404
 
@@ -568,7 +568,7 @@ def twitter():
     if not post_id:
         return jsonify({"error": POST_ID_REQUIRED_MESSAGE}), 400
 
-    post = Post.query.get(post_id)
+    post = db.session.get(Post, post_id)
     if not post:
         return jsonify({"error": POST_NOT_FOUND_MESSAGE}), 404
 

@@ -110,7 +110,7 @@ def create_app(config_class=Config):
             User: User object or None if not found
         """
 
-        return User.query.get(int(user_id))
+        return db.session.get(User, int(user_id))
 
     app.register_blueprint(auth_bp, url_prefix="/auth")
     app.register_blueprint(posts_bp, url_prefix="/posts")

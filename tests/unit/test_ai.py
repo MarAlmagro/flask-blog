@@ -466,7 +466,7 @@ class TestLinkedInEndpoint:
                 client.post("/ai/linkedin", json={"post_id": sample_post.id})
 
                 # Verify same record was updated
-                social_post = SocialPost.query.get(existing_id)
+                social_post = db.session.get(SocialPost, existing_id)
                 assert social_post.content == "New content"
 
                 # Verify no duplicate was created
@@ -582,7 +582,7 @@ class TestTwitterEndpoint:
             with patch("app.ai.routes.call_ai_provider", return_value="New thread"):
                 client.post("/ai/twitter", json={"post_id": sample_post.id})
 
-                social_post = SocialPost.query.get(existing_id)
+                social_post = db.session.get(SocialPost, existing_id)
                 assert social_post.content == "New thread"
 
                 count = SocialPost.query.filter_by(

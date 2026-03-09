@@ -193,7 +193,7 @@ class TestPostModel:
         db.session.add(post)
         db.session.commit()
 
-        retrieved_post = Post.query.get(post.id)
+        retrieved_post = db.session.get(Post, post.id)
         assert retrieved_post.body_markdown == markdown_text
         assert retrieved_post.body_html == html_text
 
@@ -230,7 +230,7 @@ class TestPostModel:
         post.ai_tags_cached = None
         db.session.commit()
 
-        retrieved_post = Post.query.get(post.id)
+        retrieved_post = db.session.get(Post, post.id)
         assert retrieved_post.summary_cached is None
         assert retrieved_post.ai_tags_cached is None
 

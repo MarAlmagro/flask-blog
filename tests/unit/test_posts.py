@@ -149,9 +149,7 @@ class TestCreatePost:
             assert b"title" in response.data.lower()
             assert b"body" in response.data.lower()
 
-    def test_create_post_with_valid_data(
-        self, client, sample_user
-    ):  # pylint: disable=unused-argument
+    def test_create_post_with_valid_data(self, client, sample_user):  # pylint: disable=unused-argument
         """Test create post with valid data."""
         with client:
             with client.session_transaction() as sess:
@@ -176,9 +174,7 @@ class TestCreatePost:
             assert "<h1>Heading</h1>" in post.body_html
             assert len(post.tags) == 2
 
-    def test_create_post_as_draft(
-        self, client, sample_user
-    ):  # pylint: disable=unused-argument
+    def test_create_post_as_draft(self, client, sample_user):  # pylint: disable=unused-argument
         """Test create post as draft."""
         with client:
             with client.session_transaction() as sess:
@@ -196,9 +192,7 @@ class TestCreatePost:
             post = Post.query.filter_by(title="Draft Post").first()
             assert post.is_draft is True
 
-    def test_create_post_as_published(
-        self, client, sample_user
-    ):  # pylint: disable=unused-argument
+    def test_create_post_as_published(self, client, sample_user):  # pylint: disable=unused-argument
         """Test create post as published."""
         with client:
             with client.session_transaction() as sess:
@@ -250,9 +244,7 @@ class TestCreatePost:
             assert response.status_code == 200
             assert b"required" in response.data.lower()
 
-    def test_create_post_with_tags(
-        self, client, sample_user
-    ):  # pylint: disable=unused-argument
+    def test_create_post_with_tags(self, client, sample_user):  # pylint: disable=unused-argument
         """Test create post with tags."""
         with client:
             with client.session_transaction() as sess:
@@ -274,9 +266,7 @@ class TestCreatePost:
             assert "flask" in tag_names
             assert "web" in tag_names
 
-    def test_create_post_generates_unique_slug(
-        self, client, sample_user
-    ):  # pylint: disable=unused-argument
+    def test_create_post_generates_unique_slug(self, client, sample_user):  # pylint: disable=unused-argument
         """Test create post generates unique slug."""
         with client:
             with client.session_transaction() as sess:
@@ -516,7 +506,9 @@ class TestEditPost:
             assert post.summary_cached is None
             assert post.ai_tags_cached is None
 
-    def test_update_post_changes_draft_status(self, client, db, sample_draft_post, sample_user):
+    def test_update_post_changes_draft_status(
+        self, client, db, sample_draft_post, sample_user
+    ):
         """Test update post changes draft status."""
         with client:
             with client.session_transaction() as sess:
@@ -635,11 +627,9 @@ class TestDeletePost:
 
             assert response.status_code == 403
             # Verify post was not deleted
-            assert Post.query.get(post_id) is not None
+            assert db.session.get(Post, post_id) is not None
 
-    def test_delete_post_as_owner(
-        self, client, sample_post, sample_user
-    ):  # pylint: disable=unused-argument
+    def test_delete_post_as_owner(self, client, db, sample_post, sample_user):  # pylint: disable=unused-argument
         """Test delete post as owner."""
         post_id = sample_post.id
 
@@ -653,7 +643,7 @@ class TestDeletePost:
             assert response.location.endswith("/posts/")
 
             # Verify post was deleted
-            assert Post.query.get(post_id) is None
+            assert db.session.get(Post, post_id) is None
 
     def test_delete_nonexistent_post(self, client, sample_user):
         """Test delete non-existent post returns 404."""
@@ -682,23 +672,17 @@ class TestHelperFunctions:
         """Test slugify with special characters."""
         assert slugify("Special@#$Characters") == "specialcharacters"
 
-    def test_generate_unique_slug_no_conflict(
-        self, db
-    ):  # pylint: disable=unused-argument
+    def test_generate_unique_slug_no_conflict(self, db):  # pylint: disable=unused-argument
         """Test generate_unique_slug with no conflict."""
         slug = generate_unique_slug("unique-slug", Post)
         assert slug == "unique-slug"
 
-    def test_generate_unique_slug_with_conflict(
-        self, sample_post
-    ):  # pylint: disable=unused-argument
+    def test_generate_unique_slug_with_conflict(self, sample_post):  # pylint: disable=unused-argument
         """Test generate_unique_slug with existing slug."""
         slug = generate_unique_slug("test-post", Post)
         assert slug == "test-post-1"
 
-    def test_generate_unique_slug_multiple_conflicts(
-        self, db, sample_user
-    ):  # pylint: disable=unused-argument
+    def test_generate_unique_slug_multiple_conflicts(self, db, sample_user):  # pylint: disable=unused-argument
         """Test generate_unique_slug with multiple conflicts."""
         post1 = Post(
             user_id=sample_user.id,
@@ -754,9 +738,7 @@ class TestHelperFunctions:
         assert Tag.query.filter_by(name="newtag1").first() is not None
         assert Tag.query.filter_by(name="newtag2").first() is not None
 
-    def test_parse_tags_reuses_existing_tags(
-        self, sample_tags
-    ):  # pylint: disable=unused-argument
+    def test_parse_tags_reuses_existing_tags(self, sample_tags):  # pylint: disable=unused-argument
         """Test parse_tags reuses existing tags."""
         initial_count = Tag.query.count()
         tags = parse_tags("python, flask")
@@ -764,9 +746,7 @@ class TestHelperFunctions:
         assert len(tags) == 2
         assert Tag.query.count() == initial_count
 
-    def test_parse_tags_strips_whitespace(
-        self, db
-    ):  # pylint: disable=unused-argument
+    def test_parse_tags_strips_whitespace(self, db):  # pylint: disable=unused-argument
         """Test parse_tags strips whitespace."""
         tags = parse_tags("  python  ,  flask  ")
         assert tags[0].name == "python"
