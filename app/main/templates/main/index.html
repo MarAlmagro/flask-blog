@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+{% extends "base.html" %}
+
+{% block title %}Home - FlaskBlog{% endblock %}
+
+{% block content %}
+<section>
+    <h1>Welcome to FlaskBlog</h1>
+    <p>Create and manage your blog posts with ease.</p>
+    {% if not current_user.is_authenticated %}
+    <p><a href="{{ url_for('auth.login') }}" class="btn">Get Started - Login with Google</a></p>
+    {% else %}
+    <p><a href="{{ url_for('posts.list_posts') }}" class="btn">View My Posts</a></p>
+    <p><a href="{{ url_for('posts.new_post') }}" class="btn">Create New Post</a></p>
+    {% endif %}
+</section>
+{% endblock %}
+

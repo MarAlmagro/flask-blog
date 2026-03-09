@@ -19,6 +19,10 @@ $RECYCLE.BIN/
 .idea/
 .vs/
 .cursor/
+.cursorignore
+.windsurf/
+.claude/
+.codeiumignore
 *.iml
 *.iws
 *.ipr
@@ -44,6 +48,7 @@ temp/
 ############################
 .env
 .env.*
+!.env.example
 *.env
 *.pem
 *.key
@@ -64,6 +69,7 @@ env/
 .nox/
 .eggs/
 *.egg-info/
+.coverage
 coverage/
 htmlcov/
 

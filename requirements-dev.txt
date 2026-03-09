@@ -1,0 +1,19 @@
+# Development dependencies for code quality and linting
+
+# Code formatting
+black==25.1.0
+isort==7.0.0
+
+# Linting
+flake8==7.3.0
+pylint==4.0.3
+
+# Security scanning
+bandit==1.9.0
+safety==3.3.4
+
+# Type checking (optional)
+mypy==1.14.1
+
+# Include production requirements
+-r requirements.txt

@@ -1,0 +1,120 @@
+name: E2E Tests
+
+on:
+  workflow_dispatch:  # Manual trigger
+  pull_request:
+    types: [labeled]  # Trigger when PR is labeled with 'e2e-test'
+  push:
+    branches: [ main ]
+
+jobs:
+  selenium:
+    name: Selenium E2E Tests
+    runs-on: ubuntu-latest
+    if: |
+      github.event_name == 'workflow_dispatch' ||
+      github.event_name == 'push' ||
+      (github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'e2e-test'))
+
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: '3.10'
+        cache: 'pip'
+
+    - name: Install dependencies
+      run: |
+        python -m pip install --upgrade pip
+        pip install -r requirements.txt
+
+    - name: Set up Chrome
+      uses: browser-actions/setup-chrome@v1
+      with:
+        chrome-version: stable
+
+    - name: Set up ChromeDriver
+      uses: nanasess/setup-chromedriver@v2
+
+    - name: Verify Chrome and ChromeDriver
+      run: |
+        google-chrome --version
+        chromedriver --version
+
+    - name: Run Selenium E2E tests
+      env:
+        SECRET_KEY: test-secret-key-for-ci
+        FLASK_ENV: testing
+        HEADLESS: "true"
+      run: |
+        pytest tests/selenium/ -v --maxfail=5 --tb=short
+      timeout-minutes: 15
+
+    - name: Upload screenshots on failure
+      if: failure()
+      uses: actions/upload-artifact@v4
+      with:
+        name: selenium-screenshots
+        path: tests/selenium/screenshots/
+        if-no-files-found: ignore
+        retention-days: 7
+
+    - name: Upload logs on failure
+      if: failure()
+      uses: actions/upload-artifact@v4
+      with:
+        name: test-logs
+        path: logs/
+        if-no-files-found: ignore
+        retention-days: 7
+
+  csrf-tests:
+    name: CSRF E2E Tests
+    runs-on: ubuntu-latest
+    if: |
+      github.event_name == 'workflow_dispatch' ||
+      github.event_name == 'push' ||
+      (github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'e2e-test'))
+
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: '3.10'
+        cache: 'pip'
+
+    - name: Install dependencies
+      run: |
+        python -m pip install --upgrade pip
+        pip install -r requirements.txt
+
+    - name: Set up Chrome
+      uses: browser-actions/setup-chrome@v1
+      with:
+        chrome-version: stable
+
+    - name: Set up ChromeDriver
+      uses: nanasess/setup-chromedriver@v2
+
+    - name: Run CSRF tests
+      env:
+        SECRET_KEY: test-secret-key-for-ci
+        FLASK_ENV: testing
+        CSRF_TEST: "1"
+        HEADLESS: "true"
+      run: |
+        pytest tests/selenium/test_csrf.py -v --tb=short
+      timeout-minutes: 10
+
+    - name: Upload screenshots on failure
+      if: failure()
+      uses: actions/upload-artifact@v4
+      with:
+        name: csrf-screenshots
+        path: tests/selenium/screenshots/
+        if-no-files-found: ignore
+        retention-days: 7

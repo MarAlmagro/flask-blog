@@ -1,0 +1,40 @@
+ci: implement comprehensive GitHub Actions CI/CD pipeline
+
+Add automated testing, code quality checks, and security scanning workflows.
+
+Features:
+- CI workflow with code quality, unit tests, and security scans
+- E2E workflow with Selenium browser testing
+- Multi-Python version testing (3.10, 3.11, 3.12)
+- Code formatting enforcement (Black, isort)
+- Linting with flake8
+- Security scanning (Bandit, Safety)
+- Coverage reporting (Codecov-ready)
+- Artifact uploads for E2E failures
+
+Files added:
+- .github/workflows/ci.yml - Main CI pipeline
+- .github/workflows/e2e.yml - E2E testing pipeline
+- .github/SETUP_CICD.md - Detailed setup guide
+- .github/CICD_CHECKLIST.md - Verification checklist
+- .github/QUICK_REFERENCE.md - Quick command reference
+- .flake8 - Flake8 configuration
+- pyproject.toml - Tool configuration (Black, isort, pytest, coverage)
+- requirements-dev.txt - Development dependencies
+- CICD_IMPLEMENTATION_SUMMARY.md - Complete implementation summary
+
+Files modified:
+- README.md - Added CI/CD badges and documentation section
+
+CI workflow runs in ~3 minutes with:
+- Code quality checks (Black, isort, flake8)
+- Unit tests across Python 3.10, 3.11, 3.12
+- Security scans (Bandit, Safety)
+
+E2E workflow runs in ~8 minutes with:
+- Selenium tests with headless Chrome
+- CSRF-specific security tests
+- Screenshot/log uploads on failure
+
+All workflows follow GitHub Actions best practices with parallel execution,
+dependency caching, and clear status reporting.
